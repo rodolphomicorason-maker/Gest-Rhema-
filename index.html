@@ -1,0 +1,2275 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RHEMA ÉDITIONS — Gestion Éditoriale</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --gold: #C9A84C;
+  --gold-light: #E8C97A;
+  --gold-pale: #F5E6C0;
+  --gold-dark: #9A7A2E;
+  --black: #0A0A0A;
+  --black-soft: #1A1A1A;
+  --black-mid: #2A2A2A;
+  --gray-dark: #3A3A3A;
+  --gray: #6B6B6B;
+  --gray-light: #9A9A9A;
+  --gray-pale: #E8E8E8;
+  --white: #FAFAFA;
+  --bg: #F7F5F0;
+  --success: #2D7A4F;
+  --warning: #C97B22;
+  --danger: #C92222;
+  --info: #2255C9;
+  --sidebar-w: 240px;
+  --radius: 10px;
+  --shadow: 0 2px 20px rgba(0,0,0,0.08);
+  --shadow-lg: 0 8px 40px rgba(0,0,0,0.12);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--black);font-size:14px;}
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--gold-light);border-radius:4px;}
+
+/* AUTH */
+#authScreen{position:fixed;inset:0;background:var(--black);display:flex;align-items:center;justify-content:center;z-index:9999;flex-direction:column;gap:40px;}
+.auth-logo{text-align:center;}
+.auth-logo img{height:70px;filter:brightness(0) invert(1);}
+.auth-logo h1{font-family:'Playfair Display',serif;color:var(--white);font-size:28px;margin-top:12px;letter-spacing:2px;}
+.auth-logo p{color:var(--gray-light);font-size:13px;margin-top:4px;font-weight:300;}
+.auth-card{background:var(--black-soft);border:1px solid var(--gray-dark);border-radius:16px;padding:40px;width:380px;max-width:90vw;}
+.auth-card h2{font-family:'Playfair Display',serif;color:var(--gold);font-size:20px;margin-bottom:28px;text-align:center;}
+.auth-field{margin-bottom:18px;}
+.auth-field label{display:block;color:var(--gray-light);font-size:12px;font-weight:500;margin-bottom:6px;text-transform:uppercase;letter-spacing:1px;}
+.auth-field input{width:100%;background:var(--black-mid);border:1px solid var(--gray-dark);border-radius:8px;padding:12px 14px;color:var(--white);font-size:14px;font-family:'DM Sans',sans-serif;transition:border-color .2s;}
+.auth-field input:focus{outline:none;border-color:var(--gold);}
+.btn-auth{width:100%;background:var(--gold);color:var(--black);border:none;border-radius:8px;padding:13px;font-size:14px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;letter-spacing:.5px;transition:all .2s;margin-top:8px;}
+.btn-auth:hover{background:var(--gold-light);}
+#authError{color:#ff6b6b;font-size:12px;text-align:center;margin-top:12px;display:none;}
+.auth-footer{color:var(--gray);font-size:11px;text-align:center;}
+
+/* APP LAYOUT */
+#app{display:none;height:100vh;overflow:hidden;}
+/* SIDEBAR */
+.sidebar{position:fixed;top:0;left:0;width:var(--sidebar-w);height:100vh;background:var(--black);display:flex;flex-direction:column;z-index:100;border-right:1px solid rgba(255,255,255,0.05);}
+.sidebar-brand{padding:24px 20px 20px;border-bottom:1px solid rgba(255,255,255,0.06);}
+.sidebar-brand-logo{display:flex;align-items:center;gap:10px;}
+.sidebar-brand-logo img{height:32px;filter:brightness(0) invert(1);}
+.sidebar-brand h2{font-family:'Playfair Display',serif;color:var(--white);font-size:15px;letter-spacing:1.5px;}
+.sidebar-brand p{color:var(--gold);font-size:10px;letter-spacing:2px;text-transform:uppercase;margin-top:2px;}
+.sidebar-nav{flex:1;overflow-y:auto;padding:16px 12px;}
+.nav-section{margin-bottom:20px;}
+.nav-section-title{color:var(--gray);font-size:10px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;padding:0 8px;margin-bottom:6px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;cursor:pointer;color:var(--gray-light);font-size:13px;font-weight:400;transition:all .15s;margin-bottom:2px;text-decoration:none;}
+.nav-item:hover{background:rgba(255,255,255,0.06);color:var(--white);}
+.nav-item.active{background:rgba(201,168,76,0.15);color:var(--gold);}
+.nav-item svg{width:16px;height:16px;flex-shrink:0;opacity:.7;}
+.nav-item.active svg{opacity:1;}
+.nav-badge{margin-left:auto;background:var(--danger);color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:10px;min-width:18px;text-align:center;}
+.sidebar-footer{padding:16px 12px;border-top:1px solid rgba(255,255,255,0.06);}
+.sidebar-user{display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;cursor:pointer;transition:all .2s;}
+.sidebar-user:hover{background:rgba(255,255,255,0.06);}
+.user-avatar{width:32px;height:32px;background:var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:var(--black);flex-shrink:0;}
+.user-info{flex:1;min-width:0;}
+.user-name{color:var(--white);font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.user-role{color:var(--gray);font-size:11px;}
+.btn-logout{background:none;border:none;cursor:pointer;color:var(--gray);padding:4px;border-radius:4px;transition:color .2s;}
+.btn-logout:hover{color:var(--danger);}
+
+/* MAIN */
+.main{margin-left:var(--sidebar-w);height:100vh;overflow-y:auto;display:flex;flex-direction:column;}
+.topbar{position:sticky;top:0;background:rgba(247,245,240,0.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--gray-pale);padding:0 32px;height:60px;display:flex;align-items:center;justify-content:space-between;z-index:50;}
+.topbar-left h1{font-family:'Playfair Display',serif;font-size:18px;font-weight:600;color:var(--black);}
+.topbar-left p{font-size:12px;color:var(--gray);margin-top:1px;}
+.topbar-right{display:flex;align-items:center;gap:12px;}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;border:none;font-family:'DM Sans',sans-serif;transition:all .15s;text-decoration:none;white-space:nowrap;}
+.btn-primary{background:var(--gold);color:var(--black);}
+.btn-primary:hover{background:var(--gold-light);}
+.btn-secondary{background:var(--white);color:var(--black);border:1px solid var(--gray-pale);}
+.btn-secondary:hover{background:var(--gray-pale);}
+.btn-danger{background:#fff0f0;color:var(--danger);border:1px solid #ffdddd;}
+.btn-danger:hover{background:#ffdddd;}
+.btn-ghost{background:transparent;color:var(--gray);border:1px solid transparent;}
+.btn-ghost:hover{background:var(--gray-pale);color:var(--black);}
+.btn-sm{padding:6px 12px;font-size:12px;}
+.btn-icon{width:34px;height:34px;padding:0;justify-content:center;border-radius:8px;background:var(--white);border:1px solid var(--gray-pale);color:var(--gray);cursor:pointer;display:inline-flex;align-items:center;font-family:'DM Sans',sans-serif;}
+.btn-icon:hover{background:var(--gray-pale);color:var(--black);}
+
+/* PAGE */
+.page{display:none;padding:28px 32px;flex:1;}
+.page.active{display:block;}
+
+/* CARDS */
+.card{background:var(--white);border-radius:var(--radius);border:1px solid var(--gray-pale);padding:24px;box-shadow:var(--shadow);}
+.card-sm{padding:16px;}
+.card-title{font-family:'Playfair Display',serif;font-size:15px;font-weight:600;color:var(--black);margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;}
+
+/* GRID */
+.grid{display:grid;gap:16px;}
+.grid-2{grid-template-columns:repeat(2,1fr);}
+.grid-3{grid-template-columns:repeat(3,1fr);}
+.grid-4{grid-template-columns:repeat(4,1fr);}
+
+/* STATS CARDS */
+.stat-card{background:var(--white);border-radius:var(--radius);border:1px solid var(--gray-pale);padding:20px 22px;box-shadow:var(--shadow);position:relative;overflow:hidden;}
+.stat-card::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:var(--gold);}
+.stat-label{font-size:11px;font-weight:600;color:var(--gray);text-transform:uppercase;letter-spacing:1px;}
+.stat-value{font-family:'Playfair Display',serif;font-size:28px;font-weight:700;color:var(--black);margin:6px 0 4px;}
+.stat-sub{font-size:11px;color:var(--gray);}
+.stat-icon{position:absolute;right:18px;top:50%;transform:translateY(-50%);width:40px;height:40px;background:var(--gold-pale);border-radius:10px;display:flex;align-items:center;justify-content:center;}
+.stat-icon svg{width:20px;height:20px;color:var(--gold-dark);}
+
+/* TABLE */
+.table-wrap{overflow-x:auto;border-radius:var(--radius);border:1px solid var(--gray-pale);}
+table{width:100%;border-collapse:collapse;background:var(--white);}
+table thead{background:var(--bg);}
+table th{padding:11px 14px;text-align:left;font-size:11px;font-weight:600;color:var(--gray);text-transform:uppercase;letter-spacing:.8px;border-bottom:1px solid var(--gray-pale);}
+table td{padding:12px 14px;font-size:13px;color:var(--black);border-bottom:1px solid rgba(0,0,0,0.04);vertical-align:middle;}
+table tr:last-child td{border-bottom:none;}
+table tr:hover td{background:rgba(201,168,76,0.04);}
+
+/* BADGE */
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;}
+.badge::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;}
+.badge-green{background:#e8f5ef;color:var(--success);}
+.badge-orange{background:#fff3e8;color:var(--warning);}
+.badge-red{background:#fff0f0;color:var(--danger);}
+.badge-blue{background:#e8f0ff;color:var(--info);}
+.badge-gray{background:var(--gray-pale);color:var(--gray);}
+.badge-gold{background:var(--gold-pale);color:var(--gold-dark);}
+
+/* FORM */
+.form-row{display:grid;gap:14px;margin-bottom:14px;}
+.form-row.cols-2{grid-template-columns:repeat(2,1fr);}
+.form-row.cols-3{grid-template-columns:repeat(3,1fr);}
+.form-group{display:flex;flex-direction:column;gap:5px;}
+.form-group label{font-size:12px;font-weight:600;color:var(--gray-dark);text-transform:uppercase;letter-spacing:.8px;}
+.form-group input,.form-group select,.form-group textarea{background:var(--white);border:1px solid var(--gray-pale);border-radius:8px;padding:10px 12px;font-size:13px;font-family:'DM Sans',sans-serif;color:var(--black);transition:border-color .2s;width:100%;}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,168,76,0.1);}
+.form-group textarea{resize:vertical;min-height:80px;}
+.form-group select{cursor:pointer;}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:1000;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .2s;}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal{background:var(--white);border-radius:16px;width:700px;max-width:95vw;max-height:90vh;display:flex;flex-direction:column;box-shadow:var(--shadow-lg);transform:translateY(20px);transition:transform .2s;}
+.modal-overlay.open .modal{transform:translateY(0);}
+.modal-lg{width:900px;}
+.modal-header{padding:22px 26px 16px;border-bottom:1px solid var(--gray-pale);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.modal-header h2{font-family:'Playfair Display',serif;font-size:18px;color:var(--black);}
+.modal-body{padding:24px 26px;overflow-y:auto;flex:1;}
+.modal-footer{padding:16px 26px;border-top:1px solid var(--gray-pale);display:flex;justify-content:flex-end;gap:10px;flex-shrink:0;}
+.modal-close{background:none;border:none;cursor:pointer;color:var(--gray);padding:4px;border-radius:6px;display:flex;align-items:center;}
+.modal-close:hover{background:var(--gray-pale);color:var(--black);}
+
+/* PROGRESS */
+.progress-bar{height:6px;background:var(--gray-pale);border-radius:3px;overflow:hidden;}
+.progress-fill{height:100%;background:var(--gold);border-radius:3px;transition:width .5s;}
+.progress-fill.green{background:var(--success);}
+.progress-fill.red{background:var(--danger);}
+
+/* SEARCH */
+.search-bar{display:flex;align-items:center;gap:8px;background:var(--white);border:1px solid var(--gray-pale);border-radius:8px;padding:8px 12px;}
+.search-bar svg{color:var(--gray-light);flex-shrink:0;}
+.search-bar input{border:none;outline:none;font-size:13px;font-family:'DM Sans',sans-serif;color:var(--black);background:transparent;width:220px;}
+
+/* ETAPES */
+.steps-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+.step-card{background:var(--bg);border:1px solid var(--gray-pale);border-radius:8px;padding:12px;}
+.step-card.done{border-color:var(--success);background:#f0faf5;}
+.step-card.late{border-color:var(--danger);background:#fff5f5;}
+.step-card.active{border-color:var(--gold);background:var(--gold-pale);}
+.step-name{font-size:11px;font-weight:600;color:var(--gray);text-transform:uppercase;letter-spacing:.8px;}
+.step-pct{font-size:22px;font-weight:700;color:var(--black);margin:4px 0;}
+.step-resp{font-size:11px;color:var(--gray);}
+
+/* TABS */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--gray-pale);margin-bottom:22px;}
+.tab{padding:10px 16px;font-size:13px;font-weight:500;color:var(--gray);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s;}
+.tab:hover{color:var(--black);}
+.tab.active{color:var(--gold-dark);border-bottom-color:var(--gold);}
+
+/* TIMELINE */
+.timeline{position:relative;padding-left:24px;}
+.timeline::before{content:'';position:absolute;left:7px;top:0;bottom:0;width:2px;background:var(--gray-pale);}
+.timeline-item{position:relative;margin-bottom:18px;}
+.timeline-item::before{content:'';position:absolute;left:-20px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--gold);border:2px solid var(--white);}
+.timeline-date{font-size:11px;color:var(--gray);margin-bottom:3px;}
+.timeline-text{font-size:13px;color:var(--black-soft);}
+
+/* ALERT */
+.alert{border-radius:8px;padding:12px 16px;font-size:13px;margin-bottom:12px;display:flex;align-items:center;gap:10px;}
+.alert svg{flex-shrink:0;width:16px;height:16px;}
+.alert-warning{background:#fff8e6;border:1px solid #ffd97d;color:#7a5200;}
+.alert-danger{background:#fff0f0;border:1px solid #ffb3b3;color:#7a0000;}
+.alert-success{background:#f0faf5;border:1px solid #a3d9b1;color:#0a4d1f;}
+.alert-info{background:#f0f5ff;border:1px solid #a3b3ff;color:#0a2080;}
+
+/* CHART SIMPLE */
+.chart-bar-wrap{display:flex;flex-direction:column;gap:10px;}
+.chart-bar-row{display:flex;align-items:center;gap:10px;}
+.chart-bar-label{width:120px;font-size:12px;color:var(--gray);text-align:right;flex-shrink:0;}
+.chart-bar-track{flex:1;height:8px;background:var(--gray-pale);border-radius:4px;overflow:hidden;}
+.chart-bar-fill{height:100%;background:var(--gold);border-radius:4px;transition:width .8s;}
+.chart-bar-val{width:50px;font-size:12px;font-weight:600;color:var(--black);}
+
+/* DONUT CHART */
+.donut-wrap{display:flex;align-items:center;gap:24px;}
+.donut-legend{display:flex;flex-direction:column;gap:8px;}
+.donut-legend-item{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--black-soft);}
+.donut-legend-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0;}
+
+/* CALENDAR */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
+.cal-header{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:4px;}
+.cal-day-name{text-align:center;font-size:11px;font-weight:600;color:var(--gray);padding:6px 0;text-transform:uppercase;}
+.cal-day{min-height:60px;background:var(--white);border:1px solid var(--gray-pale);border-radius:6px;padding:6px;cursor:pointer;transition:all .15s;}
+.cal-day:hover{border-color:var(--gold);}
+.cal-day.today{border-color:var(--gold);background:var(--gold-pale);}
+.cal-day.other-month{background:var(--bg);opacity:.5;}
+.cal-day-num{font-size:12px;font-weight:600;color:var(--black);margin-bottom:4px;}
+.cal-event{background:var(--gold);color:var(--black);border-radius:3px;font-size:10px;padding:1px 5px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cal-event.green{background:#a3d9b1;}
+.cal-event.red{background:#ffb3b3;}
+
+/* NOTES */
+.note-card{background:var(--white);border:1px solid var(--gray-pale);border-radius:8px;padding:14px;cursor:pointer;transition:all .2s;}
+.note-card:hover{border-color:var(--gold);box-shadow:var(--shadow);}
+.note-card h4{font-size:13px;font-weight:600;color:var(--black);margin-bottom:6px;}
+.note-card p{font-size:12px;color:var(--gray);line-height:1.5;}
+.note-card .note-meta{font-size:11px;color:var(--gray-light);margin-top:8px;}
+.note-pinned{border-left:3px solid var(--gold);}
+
+/* FINANCE */
+.finance-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--bg);}
+.finance-row:last-child{border-bottom:none;}
+.finance-label{font-size:13px;color:var(--black-soft);}
+.finance-val{font-size:14px;font-weight:700;color:var(--black);}
+.finance-val.plus{color:var(--success);}
+.finance-val.minus{color:var(--danger);}
+
+/* TODO */
+.todo-item{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--bg);}
+.todo-item:last-child{border-bottom:none;}
+.todo-check{width:18px;height:18px;border:2px solid var(--gray-pale);border-radius:5px;flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center;margin-top:1px;}
+.todo-check.checked{background:var(--gold);border-color:var(--gold);}
+.todo-text{font-size:13px;color:var(--black);flex:1;}
+.todo-text.done{text-decoration:line-through;color:var(--gray);}
+
+/* NOTIFICATION DOT */
+.notif-dot{width:8px;height:8px;background:var(--danger);border-radius:50%;display:inline-block;}
+
+/* EMPTY STATE */
+.empty-state{text-align:center;padding:60px 20px;color:var(--gray);}
+.empty-state svg{width:48px;height:48px;margin:0 auto 16px;opacity:.4;}
+.empty-state p{font-size:13px;}
+
+/* DIVIDER */
+.divider{height:1px;background:var(--gray-pale);margin:20px 0;}
+
+/* CHIP */
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--gray-pale);border-radius:20px;padding:3px 10px;font-size:11px;font-weight:500;color:var(--gray-dark);}
+
+/* CATALOG GRID */
+.book-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:16px;}
+.book-card{background:var(--white);border:1px solid var(--gray-pale);border-radius:10px;overflow:hidden;cursor:pointer;transition:all .2s;}
+.book-card:hover{border-color:var(--gold);box-shadow:var(--shadow);}
+.book-cover{height:100px;background:linear-gradient(135deg,var(--black) 0%,var(--black-mid) 100%);display:flex;align-items:center;justify-content:center;position:relative;}
+.book-cover-letter{font-family:'Playfair Display',serif;font-size:40px;color:var(--gold);opacity:.5;}
+.book-info{padding:10px 12px;}
+.book-title{font-size:12px;font-weight:600;color:var(--black);margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.book-author{font-size:11px;color:var(--gray);}
+.book-year{font-size:11px;color:var(--gold-dark);margin-top:4px;}
+
+/* SECTION HEADER */
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+.section-title{font-family:'Playfair Display',serif;font-size:20px;font-weight:600;color:var(--black);}
+.section-sub{font-size:12px;color:var(--gray);margin-top:2px;}
+
+/* LOG TABLE */
+.log-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--bg);}
+.log-row:last-child{border-bottom:none;}
+.log-icon{width:28px;height:28px;border-radius:50%;background:var(--gold-pale);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.log-text{flex:1;font-size:12px;color:var(--black-soft);}
+.log-time{font-size:11px;color:var(--gray-light);}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+  .sidebar{transform:translateX(-100%);transition:transform .3s;}
+  .sidebar.open{transform:translateX(0);}
+  .main{margin-left:0;}
+  .grid-4{grid-template-columns:repeat(2,1fr);}
+  .grid-3{grid-template-columns:repeat(2,1fr);}
+  .steps-grid{grid-template-columns:repeat(2,1fr);}
+  .page{padding:16px;}
+}
+
+/* ANIMATIONS */
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.page.active{animation:fadeIn .2s ease;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{animation:spin 1s linear infinite;}
+
+/* LOADING */
+.loading{display:flex;align-items:center;justify-content:center;padding:40px;color:var(--gray);}
+.loading svg{animation:spin 1s linear infinite;margin-right:8px;}
+</style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="authScreen">
+  <div class="auth-logo">
+    <h1>RHEMA ÉDITIONS</h1>
+    <p>Système de gestion éditoriale</p>
+  </div>
+  <div class="auth-card">
+    <h2>Connexion</h2>
+    <div class="auth-field">
+      <label>Adresse email</label>
+      <input type="email" id="authEmail" placeholder="email@rhema-editions.com" autocomplete="email">
+    </div>
+    <div class="auth-field">
+      <label>Mot de passe</label>
+      <input type="password" id="authPass" placeholder="••••••••" autocomplete="current-password">
+    </div>
+    <button class="btn-auth" onclick="doLogin()" id="loginBtn">Se connecter</button>
+    <div id="authError"></div>
+  </div>
+  <p class="auth-footer">Accès réservé aux administrateurs RHEMA ÉDITIONS</p>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-brand-logo">
+        <span style="font-family:'Playfair Display',serif;font-size:22px;color:var(--gold);">R</span>
+        <div>
+          <h2>RHEMA</h2>
+          <p>Éditions</p>
+        </div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">
+        <div class="nav-section-title">Principal</div>
+        <div class="nav-item active" onclick="showPage('dashboard')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+          Dashboard
+        </div>
+        <div class="nav-item" onclick="showPage('projects')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Projets
+          <span class="nav-badge" id="badge-projects">0</span>
+        </div>
+        <div class="nav-item" onclick="showPage('authors')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Auteurs
+        </div>
+        <div class="nav-item" onclick="showPage('providers')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Prestataires
+        </div>
+      </div>
+      <div class="nav-section">
+        <div class="nav-section-title">Production</div>
+        <div class="nav-item" onclick="showPage('finances')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          Finances
+        </div>
+        <div class="nav-item" onclick="showPage('catalog')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          Catalogue
+        </div>
+        <div class="nav-item" onclick="showPage('calendar')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Calendrier
+        </div>
+        <div class="nav-item" onclick="showPage('stats')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          Statistiques
+        </div>
+      </div>
+      <div class="nav-section">
+        <div class="nav-section-title">Outils</div>
+        <div class="nav-item" onclick="showPage('documents')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Documents
+        </div>
+        <div class="nav-item" onclick="showPage('notes')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          Notes internes
+        </div>
+        <div class="nav-item" onclick="showPage('settings')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Paramètres
+        </div>
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user" onclick="showPage('settings')">
+        <div class="user-avatar" id="userAvatarSidebar">R</div>
+        <div class="user-info">
+          <div class="user-name" id="userNameSidebar">Admin</div>
+          <div class="user-role">Administrateur</div>
+        </div>
+        <button class="btn-logout" onclick="event.stopPropagation();doLogout()" title="Déconnexion">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1 id="pageTitle">Dashboard</h1>
+        <p id="pageSubtitle">Vue d'ensemble de l'activité éditoriale</p>
+      </div>
+      <div class="topbar-right">
+        <div class="search-bar">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="globalSearch" placeholder="Rechercher..." onkeyup="handleGlobalSearch(this.value)">
+        </div>
+        <button class="btn btn-primary" id="topbarAction" onclick="handleTopbarAction()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Nouveau projet
+        </button>
+      </div>
+    </header>
+
+    <!-- PAGES -->
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="grid grid-4" style="margin-bottom:20px;" id="dashStats"></div>
+      <div class="grid grid-2" style="margin-bottom:20px;">
+        <div class="card">
+          <div class="card-title">Projets actifs <span style="font-size:12px;font-weight:400;color:var(--gray)">En cours de production</span></div>
+          <div id="dashProjects"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Alertes & Deadlines</div>
+          <div id="dashAlerts"></div>
+        </div>
+      </div>
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-title">Activité récente</div>
+          <div id="dashActivity"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Notes épinglées</div>
+          <div id="dashNotes"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROJECTS -->
+    <div class="page" id="page-projects">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;gap:12px;flex-wrap:wrap;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <select id="filterStatus" class="form-group" style="border:1px solid var(--gray-pale);border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer;background:var(--white);" onchange="renderProjectsTable()">
+            <option value="">Tous les statuts</option>
+            <option value="En attente contrat">En attente contrat</option>
+            <option value="En production">En production</option>
+            <option value="Correction">Correction</option>
+            <option value="Mise en page">Mise en page</option>
+            <option value="Impression">Impression</option>
+            <option value="Terminé">Terminé</option>
+            <option value="Archivé">Archivé</option>
+          </select>
+          <select id="filterPriority" style="border:1px solid var(--gray-pale);border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer;background:var(--white);" onchange="renderProjectsTable()">
+            <option value="">Toutes priorités</option>
+            <option value="Haute">Haute</option>
+            <option value="Moyenne">Moyenne</option>
+            <option value="Faible">Faible</option>
+          </select>
+          <select id="filterType" style="border:1px solid var(--gray-pale);border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer;background:var(--white);" onchange="renderProjectsTable()">
+            <option value="">Tous types</option>
+            <option value="Edition seule">Édition seule</option>
+            <option value="Edition + Impression">Édition + Impression</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" onclick="openProjectModal()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Nouveau projet
+        </button>
+      </div>
+      <div class="table-wrap">
+        <table id="projectsTable">
+          <thead>
+            <tr>
+              <th>Titre</th>
+              <th>Auteur</th>
+              <th>Type</th>
+              <th>Statut</th>
+              <th>Priorité</th>
+              <th>Avancement</th>
+              <th>Deadline</th>
+              <th>Budget</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="projectsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- AUTHORS -->
+    <div class="page" id="page-authors">
+      <div style="display:flex;justify-content:flex-end;margin-bottom:20px;">
+        <button class="btn btn-primary" onclick="openAuthorModal()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Nouvel auteur
+        </button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Nom</th><th>Email</th><th>Téléphone</th><th>Statut</th><th>Projets</th><th>Nationalité</th><th></th></tr>
+          </thead>
+          <tbody id="authorsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- PROVIDERS -->
+    <div class="page" id="page-providers">
+      <div style="display:flex;justify-content:flex-end;margin-bottom:20px;">
+        <button class="btn btn-primary" onclick="openProviderModal()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Nouveau prestataire
+        </button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Nom</th><th>Spécialité</th><th>Email</th><th>Téléphone</th><th>Statut</th><th></th></tr>
+          </thead>
+          <tbody id="providersBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- FINANCES -->
+    <div class="page" id="page-finances">
+      <div class="grid grid-4" style="margin-bottom:20px;" id="financeStats"></div>
+      <div class="grid grid-2" style="margin-bottom:20px;">
+        <div class="card">
+          <div class="card-title">Paiements récents</div>
+          <div id="recentPayments"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Soldes par projet</div>
+          <div id="projectBalances"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">
+          Enregistrer un paiement
+        </div>
+        <div class="form-row cols-3">
+          <div class="form-group">
+            <label>Projet</label>
+            <select id="payProject"></select>
+          </div>
+          <div class="form-group">
+            <label>Montant (FCFA)</label>
+            <input type="number" id="payAmount" placeholder="0">
+          </div>
+          <div class="form-group">
+            <label>Type</label>
+            <select id="payType">
+              <option>Acompte</option>
+              <option>Paiement intermédiaire</option>
+              <option>Solde final</option>
+              <option>Dépense prestataire</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row cols-2">
+          <div class="form-group">
+            <label>Date</label>
+            <input type="date" id="payDate">
+          </div>
+          <div class="form-group">
+            <label>Note</label>
+            <input type="text" id="payNote" placeholder="Remarque optionnelle">
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="savePayment()">Enregistrer le paiement</button>
+      </div>
+    </div>
+
+    <!-- CATALOG -->
+    <div class="page" id="page-catalog">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;gap:12px;flex-wrap:wrap;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <select id="catYear" style="border:1px solid var(--gray-pale);border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer;background:var(--white);" onchange="renderCatalog()">
+            <option value="">Toutes années</option>
+          </select>
+          <select id="catGenre" style="border:1px solid var(--gray-pale);border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer;background:var(--white);" onchange="renderCatalog()">
+            <option value="">Tous genres</option>
+            <option>Roman</option>
+            <option>Témoignage</option>
+            <option>Essai</option>
+            <option>Poésie</option>
+            <option>Développement personnel</option>
+            <option>Biographie</option>
+            <option>Théologie</option>
+            <option>Autre</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" onclick="openCatalogModal()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Ajouter au catalogue
+        </button>
+      </div>
+      <div class="book-grid" id="catalogGrid"></div>
+    </div>
+
+    <!-- CALENDAR -->
+    <div class="page" id="page-calendar">
+      <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;">
+        <button class="btn-icon" onclick="changeMonth(-1)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <h2 id="calTitle" style="font-family:'Playfair Display',serif;font-size:20px;font-weight:600;min-width:180px;text-align:center;"></h2>
+        <button class="btn-icon" onclick="changeMonth(1)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+        <button class="btn btn-secondary btn-sm" onclick="goToday()">Aujourd'hui</button>
+      </div>
+      <div class="card" style="padding:16px;">
+        <div class="cal-header" id="calHeader"></div>
+        <div class="cal-grid" id="calGrid"></div>
+      </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="page" id="page-stats">
+      <div class="grid grid-2" style="margin-bottom:20px;">
+        <div class="card">
+          <div class="card-title">Projets par statut</div>
+          <div id="statsByStatus"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Revenus par mois (FCFA)</div>
+          <div id="statsByMonth"></div>
+        </div>
+      </div>
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-title">Répartition par type</div>
+          <div id="statsByType"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Top auteurs</div>
+          <div id="statsTopAuthors"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DOCUMENTS -->
+    <div class="page" id="page-documents">
+      <div class="grid grid-3" style="margin-bottom:24px;">
+        <div class="card" style="cursor:pointer;border:2px solid transparent;transition:all .2s;" onmouseenter="this.style.borderColor='var(--gold)'" onmouseleave="this.style.borderColor='transparent'" onclick="genFactureProforma('seule')">
+          <div style="font-size:32px;margin-bottom:12px;">📄</div>
+          <div style="font-weight:600;font-size:14px;margin-bottom:6px;">Facture Proforma — Édition seule</div>
+          <div style="font-size:12px;color:var(--gray);">Générer une facture proforma pour une prestation d'édition uniquement</div>
+        </div>
+        <div class="card" style="cursor:pointer;border:2px solid transparent;transition:all .2s;" onmouseenter="this.style.borderColor='var(--gold)'" onmouseleave="this.style.borderColor='transparent'" onclick="genFactureProforma('impression')">
+          <div style="font-size:32px;margin-bottom:12px;">📄</div>
+          <div style="font-weight:600;font-size:14px;margin-bottom:6px;">Facture Proforma — Édition + Impression</div>
+          <div style="font-size:12px;color:var(--gray);">Générer une facture proforma pour édition et impression</div>
+        </div>
+        <div class="card" style="cursor:pointer;border:2px solid transparent;transition:all .2s;" onmouseenter="this.style.borderColor='var(--gold)'" onmouseleave="this.style.borderColor='transparent'" onclick="genContrat('seule')">
+          <div style="font-size:32px;margin-bottom:12px;">📋</div>
+          <div style="font-weight:600;font-size:14px;margin-bottom:6px;">Contrat — Édition seule</div>
+          <div style="font-size:12px;color:var(--gray);">Générer un contrat d'édition à compte d'auteur</div>
+        </div>
+        <div class="card" style="cursor:pointer;border:2px solid transparent;transition:all .2s;" onmouseenter="this.style.borderColor='var(--gold)'" onmouseleave="this.style.borderColor='transparent'" onclick="genContrat('impression')">
+          <div style="font-size:32px;margin-bottom:12px;">📋</div>
+          <div style="font-weight:600;font-size:14px;margin-bottom:6px;">Contrat — Édition + Impression</div>
+          <div style="font-size:12px;color:var(--gray);">Générer un contrat d'édition et d'impression</div>
+        </div>
+        <div class="card" style="cursor:pointer;border:2px solid transparent;transition:all .2s;" onmouseenter="this.style.borderColor='var(--gold)'" onmouseleave="this.style.borderColor='transparent'" onclick="exportProjectsExcel()">
+          <div style="font-size:32px;margin-bottom:12px;">📊</div>
+          <div style="font-weight:600;font-size:14px;margin-bottom:6px;">Export Excel — Projets</div>
+          <div style="font-size:12px;color:var(--gray);">Exporter la liste complète des projets en Excel</div>
+        </div>
+        <div class="card" style="cursor:pointer;border:2px solid transparent;transition:all .2s;" onmouseenter="this.style.borderColor='var(--gold)'" onmouseleave="this.style.borderColor='transparent'" onclick="exportFinancePDF()">
+          <div style="font-size:32px;margin-bottom:12px;">💰</div>
+          <div style="font-weight:600;font-size:14px;margin-bottom:6px;">Rapport financier PDF</div>
+          <div style="font-size:12px;color:var(--gray);">Exporter le rapport financier complet en PDF</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NOTES -->
+    <div class="page" id="page-notes">
+      <div class="grid grid-2" style="margin-bottom:20px;">
+        <div class="card">
+          <div class="card-title">Nouvelle note</div>
+          <div class="form-group" style="margin-bottom:10px;">
+            <label>Titre</label>
+            <input type="text" id="noteTitle" placeholder="Titre de la note">
+          </div>
+          <div class="form-group" style="margin-bottom:10px;">
+            <label>Contenu</label>
+            <textarea id="noteContent" placeholder="Contenu de la note..." style="min-height:100px;"></textarea>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;">
+              <input type="checkbox" id="notePinned"> Épingler
+            </label>
+          </div>
+          <button class="btn btn-primary" onclick="saveNote()">Enregistrer la note</button>
+        </div>
+        <div class="card">
+          <div class="card-title">To-do du jour</div>
+          <div style="display:flex;gap:8px;margin-bottom:14px;">
+            <input type="text" id="todoInput" style="flex:1;border:1px solid var(--gray-pale);border-radius:8px;padding:9px 12px;font-size:13px;font-family:'DM Sans',sans-serif;" placeholder="Nouvelle tâche..." onkeydown="if(event.key==='Enter')saveTodo()">
+            <button class="btn btn-primary btn-sm" onclick="saveTodo()">Ajouter</button>
+          </div>
+          <div id="todoList"></div>
+        </div>
+      </div>
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+          <h3 style="font-family:'Playfair Display',serif;font-size:16px;">Notes enregistrées</h3>
+        </div>
+        <div class="grid grid-3" id="notesGrid"></div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="page" id="page-settings">
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-title">Mon compte</div>
+          <div id="accountInfo" style="margin-bottom:20px;"></div>
+          <div class="divider"></div>
+          <div style="font-weight:600;font-size:13px;margin-bottom:14px;">Modifier le mot de passe</div>
+          <div class="form-group" style="margin-bottom:10px;">
+            <label>Nouveau mot de passe</label>
+            <input type="password" id="newPass" placeholder="••••••••">
+          </div>
+          <div class="form-group" style="margin-bottom:14px;">
+            <label>Confirmer</label>
+            <input type="password" id="confirmPass" placeholder="••••••••">
+          </div>
+          <button class="btn btn-primary" onclick="changePassword()">Mettre à jour</button>
+          <div id="passMsg" style="margin-top:10px;font-size:12px;"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Journal de connexions</div>
+          <div id="connectionLog"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- MODALS -->
+<!-- Project Modal -->
+<div class="modal-overlay" id="projectModal">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h2 id="projectModalTitle">Nouveau projet</h2>
+      <button class="modal-close" onclick="closeModal('projectModal')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editProjectId">
+      <div class="form-row cols-2">
+        <div class="form-group">
+          <label>Titre du projet *</label>
+          <input type="text" id="pTitle" placeholder="Titre de l'œuvre">
+        </div>
+        <div class="form-group">
+          <label>Auteur *</label>
+          <input type="text" id="pAuthor" placeholder="Nom de l'auteur">
+        </div>
+      </div>
+      <div class="form-row cols-3">
+        <div class="form-group">
+          <label>Type de projet</label>
+          <select id="pType">
+            <option>Edition seule</option>
+            <option>Edition + Impression</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Statut</label>
+          <select id="pStatus">
+            <option>En attente contrat</option>
+            <option>En production</option>
+            <option>Correction</option>
+            <option>Mise en page</option>
+            <option>Impression</option>
+            <option>Terminé</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Priorité</label>
+          <select id="pPriority">
+            <option>Haute</option>
+            <option>Moyenne</option>
+            <option>Faible</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row cols-3">
+        <div class="form-group">
+          <label>Genre</label>
+          <select id="pGenre">
+            <option>Roman</option>
+            <option>Témoignage</option>
+            <option>Essai</option>
+            <option>Poésie</option>
+            <option>Développement personnel</option>
+            <option>Biographie</option>
+            <option>Théologie</option>
+            <option>Autre</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Responsable</label>
+          <select id="pResponsable">
+            <option>Rodolpho</option>
+            <option>Rodolphe</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Budget (FCFA)</label>
+          <input type="number" id="pBudget" placeholder="0">
+        </div>
+      </div>
+      <div class="form-row cols-2">
+        <div class="form-group">
+          <label>Date de début</label>
+          <input type="date" id="pDateStart">
+        </div>
+        <div class="form-group">
+          <label>Date limite (deadline)</label>
+          <input type="date" id="pDateEnd">
+        </div>
+      </div>
+      <div class="form-row cols-3">
+        <div class="form-group">
+          <label>Nombre de pages</label>
+          <input type="number" id="pPages" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label>ISBN</label>
+          <input type="text" id="pIsbn" placeholder="978-...">
+        </div>
+        <div class="form-group">
+          <label>Tirage (exemplaires)</label>
+          <input type="number" id="pTirage" placeholder="0">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Description</label>
+          <textarea id="pDesc" placeholder="Brève description du projet..."></textarea>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div style="font-weight:600;font-size:13px;margin-bottom:14px;color:var(--black);">Avancement des étapes</div>
+      <div class="grid grid-4" id="pStepsEditor"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('projectModal')">Annuler</button>
+      <button class="btn btn-primary" onclick="saveProject()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Author Modal -->
+<div class="modal-overlay" id="authorModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="authorModalTitle">Nouvel auteur</h2>
+      <button class="modal-close" onclick="closeModal('authorModal')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editAuthorId">
+      <div class="form-row cols-2">
+        <div class="form-group">
+          <label>Nom complet *</label>
+          <input type="text" id="aName" placeholder="Prénom Nom">
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="aEmail" placeholder="email@exemple.com">
+        </div>
+      </div>
+      <div class="form-row cols-2">
+        <div class="form-group">
+          <label>Téléphone</label>
+          <input type="text" id="aPhone" placeholder="+229...">
+        </div>
+        <div class="form-group">
+          <label>Nationalité</label>
+          <input type="text" id="aNat" placeholder="Béninoise">
+        </div>
+      </div>
+      <div class="form-row cols-2">
+        <div class="form-group">
+          <label>Date de naissance</label>
+          <input type="date" id="aDob">
+        </div>
+        <div class="form-group">
+          <label>Statut</label>
+          <select id="aStatus">
+            <option>Actif</option>
+            <option>En pause</option>
+            <option>Inactif</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Biographie</label>
+        <textarea id="aBio" placeholder="Courte biographie..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('authorModal')">Annuler</button>
+      <button class="btn btn-primary" onclick="saveAuthor()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Provider Modal -->
+<div class="modal-overlay" id="providerModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="providerModalTitle">Nouveau prestataire</h2>
+      <button class="modal-close" onclick="closeModal('providerModal')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editProviderId">
+      <div class="form-row cols-2">
+        <div class="form-group">
+          <label>Nom *</label>
+          <input type="text" id="prName" placeholder="Nom du prestataire">
+        </div>
+        <div class="form-group">
+          <label>Spécialité</label>
+          <select id="prSpec">
+            <option>Graphiste</option>
+            <option>Correcteur</option>
+            <option>Imprimeur</option>
+            <option>Rédacteur</option>
+            <option>Traducteur</option>
+            <option>Autre</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row cols-2">
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="prEmail" placeholder="email@exemple.com">
+        </div>
+        <div class="form-group">
+          <label>Téléphone</label>
+          <input type="text" id="prPhone" placeholder="+229...">
+        </div>
+      </div>
+      <div class="form-row cols-2">
+        <div class="form-group">
+          <label>Tarif habituel (FCFA)</label>
+          <input type="number" id="prRate" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label>Statut</label>
+          <select id="prStatus">
+            <option>Actif</option>
+            <option>Inactif</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Notes</label>
+        <textarea id="prNotes" placeholder="Remarques..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('providerModal')">Annuler</button>
+      <button class="btn btn-primary" onclick="saveProvider()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Catalog Modal -->
+<div class="modal-overlay" id="catalogModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Ajouter au catalogue</h2>
+      <button class="modal-close" onclick="closeModal('catalogModal')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editCatalogId">
+      <div class="form-row cols-2">
+        <div class="form-group">
+          <label>Titre *</label>
+          <input type="text" id="catTitle" placeholder="Titre du livre">
+        </div>
+        <div class="form-group">
+          <label>Auteur *</label>
+          <input type="text" id="catAuthor" placeholder="Auteur">
+        </div>
+      </div>
+      <div class="form-row cols-3">
+        <div class="form-group">
+          <label>Année</label>
+          <input type="number" id="catYearInput" placeholder="2024">
+        </div>
+        <div class="form-group">
+          <label>ISBN</label>
+          <input type="text" id="catIsbn" placeholder="978-...">
+        </div>
+        <div class="form-group">
+          <label>Genre</label>
+          <select id="catGenreInput">
+            <option>Roman</option>
+            <option>Témoignage</option>
+            <option>Essai</option>
+            <option>Poésie</option>
+            <option>Développement personnel</option>
+            <option>Biographie</option>
+            <option>Théologie</option>
+            <option>Autre</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row cols-2">
+        <div class="form-group">
+          <label>Pages</label>
+          <input type="number" id="catPages" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label>Tirage</label>
+          <input type="number" id="catTirage" placeholder="0">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <textarea id="catDesc" placeholder="Description du livre..."></textarea>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:8px;">
+        <input type="checkbox" id="catOld">
+        <label for="catOld" style="font-size:13px;cursor:pointer;">Projet ancien (avant système)</label>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('catalogModal')">Annuler</button>
+      <button class="btn btn-primary" onclick="saveCatalog()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Document Generation Modal -->
+<div class="modal-overlay" id="docModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="docModalTitle">Générer un document</h2>
+      <button class="modal-close" onclick="closeModal('docModal')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="docModalBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('docModal')">Annuler</button>
+      <button class="btn btn-primary" onclick="generateDoc()">Générer le PDF</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" style="position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px;"></div>
+
+<!-- FIREBASE & APP SCRIPT -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, updatePassword } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getDatabase, ref, set, push, onValue, remove, update, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDL8tp-Cyda3kelS2Z93AXRshrJMC4Ryww",
+  authDomain: "logi-rhema-editions.firebaseapp.com",
+  databaseURL: "https://logi-rhema-editions-default-rtdb.firebaseio.com",
+  projectId: "logi-rhema-editions",
+  storageBucket: "logi-rhema-editions.firebasestorage.app",
+  messagingSenderId: "31924377776",
+  appId: "1:31924377776:web:e3e8da829ca3ce78f48375"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+
+// ADMIN MAP
+const ADMINS = {
+  'rodolphomicorason@gmail.com': 'Rodolpho',
+  'rosaphnil@gmail.com': 'Rodolphe'
+};
+
+// STATE
+let STATE = {
+  user: null,
+  projects: {},
+  authors: {},
+  providers: {},
+  payments: {},
+  catalog: {},
+  notes: {},
+  todos: {},
+  logs: [],
+  calMonth: new Date().getMonth(),
+  calYear: new Date().getFullYear(),
+  currentDocType: null
+};
+
+// EXPOSE GLOBALS
+window.doLogin = doLogin;
+window.doLogout = doLogout;
+window.showPage = showPage;
+window.handleTopbarAction = handleTopbarAction;
+window.handleGlobalSearch = handleGlobalSearch;
+window.openProjectModal = openProjectModal;
+window.openAuthorModal = openAuthorModal;
+window.openProviderModal = openProviderModal;
+window.openCatalogModal = openCatalogModal;
+window.saveProject = saveProject;
+window.saveAuthor = saveAuthor;
+window.saveProvider = saveProvider;
+window.savePayment = savePayment;
+window.saveCatalog = saveCatalog;
+window.saveNote = saveNote;
+window.saveTodo = saveTodo;
+window.closeModal = closeModal;
+window.editProject = editProject;
+window.deleteProject = deleteProject;
+window.editAuthor = editAuthor;
+window.deleteAuthor = deleteAuthor;
+window.editProvider = editProvider;
+window.deleteProvider = deleteProvider;
+window.deleteCatalogBook = deleteCatalogBook;
+window.renderProjectsTable = renderProjectsTable;
+window.renderCatalog = renderCatalog;
+window.changeMonth = changeMonth;
+window.goToday = goToday;
+window.changePassword = changePassword;
+window.genFactureProforma = genFactureProforma;
+window.genContrat = genContrat;
+window.generateDoc = generateDoc;
+window.exportProjectsExcel = exportProjectsExcel;
+window.exportFinancePDF = exportFinancePDF;
+window.toggleTodo = toggleTodo;
+window.deleteTodo = deleteTodo;
+window.deleteNote = deleteNote;
+
+// AUTH
+async function doLogin() {
+  const email = document.getElementById('authEmail').value.trim();
+  const pass = document.getElementById('authPass').value;
+  const btn = document.getElementById('loginBtn');
+  const err = document.getElementById('authError');
+  err.style.display = 'none';
+  btn.textContent = 'Connexion...';
+  btn.disabled = true;
+  try {
+    await signInWithEmailAndPassword(auth, email, pass);
+  } catch(e) {
+    err.style.display = 'block';
+    err.textContent = 'Email ou mot de passe incorrect.';
+    btn.textContent = 'Se connecter';
+    btn.disabled = false;
+  }
+}
+
+async function doLogout() {
+  await signOut(auth);
+}
+
+async function changePassword() {
+  const np = document.getElementById('newPass').value;
+  const cp = document.getElementById('confirmPass').value;
+  const msg = document.getElementById('passMsg');
+  if(np !== cp){ msg.style.color='var(--danger)'; msg.textContent='Les mots de passe ne correspondent pas.'; return; }
+  if(np.length < 6){ msg.style.color='var(--danger)'; msg.textContent='Minimum 6 caractères.'; return; }
+  try {
+    await updatePassword(auth.currentUser, np);
+    msg.style.color='var(--success)'; msg.textContent='Mot de passe mis à jour avec succès.';
+    document.getElementById('newPass').value='';
+    document.getElementById('confirmPass').value='';
+  } catch(e) {
+    msg.style.color='var(--danger)'; msg.textContent='Erreur: ' + e.message;
+  }
+}
+
+onAuthStateChanged(auth, user => {
+  if(user) {
+    STATE.user = user;
+    const name = ADMINS[user.email] || user.email.split('@')[0];
+    document.getElementById('userNameSidebar').textContent = name;
+    document.getElementById('userAvatarSidebar').textContent = name[0].toUpperCase();
+    document.getElementById('authScreen').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+    logConnection(user, name);
+    subscribeAll();
+    renderAccountInfo(user, name);
+  } else {
+    STATE.user = null;
+    document.getElementById('authScreen').style.display = 'flex';
+    document.getElementById('app').style.display = 'none';
+  }
+});
+
+function logConnection(user, name) {
+  const logRef = ref(db, 'logs');
+  push(logRef, {
+    user: name,
+    email: user.email,
+    time: new Date().toISOString(),
+    device: navigator.userAgent.split('(')[1]?.split(')')[0]?.trim() || 'Inconnu'
+  });
+}
+
+// FIREBASE SUBSCRIPTIONS
+function subscribeAll() {
+  onValue(ref(db,'projects'), snap => { STATE.projects = snap.val() || {}; renderAll(); });
+  onValue(ref(db,'authors'), snap => { STATE.authors = snap.val() || {}; renderAuthors(); });
+  onValue(ref(db,'providers'), snap => { STATE.providers = snap.val() || {}; renderProviders(); });
+  onValue(ref(db,'payments'), snap => { STATE.payments = snap.val() || {}; renderFinances(); });
+  onValue(ref(db,'catalog'), snap => { STATE.catalog = snap.val() || {}; renderCatalog(); populateCatFilters(); });
+  onValue(ref(db,'notes'), snap => { STATE.notes = snap.val() || {}; renderNotes(); renderDashNotes(); });
+  onValue(ref(db,'todos'), snap => { STATE.todos = snap.val() || {}; renderTodos(); });
+  onValue(ref(db,'logs'), snap => {
+    const d = snap.val() || {};
+    STATE.logs = Object.values(d).reverse().slice(0,30);
+    renderConnectionLog();
+  });
+}
+
+function renderAll() {
+  renderDashboard();
+  renderProjectsTable();
+  renderStats();
+  renderCalendar();
+  populatePayProject();
+}
+
+// NAVIGATION
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const page = document.getElementById('page-'+id);
+  if(page) page.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if(n.getAttribute('onclick')?.includes("'"+id+"'")) n.classList.add('active');
+  });
+  const titles = {
+    dashboard:{t:'Dashboard',s:'Vue d\'ensemble de l\'activité éditoriale'},
+    projects:{t:'Projets',s:'Gestion de tous les projets éditoriaux'},
+    authors:{t:'Auteurs',s:'Base de données des auteurs'},
+    providers:{t:'Prestataires',s:'Graphistes, correcteurs, imprimeurs'},
+    finances:{t:'Finances',s:'Suivi financier et paiements'},
+    catalog:{t:'Catalogue',s:'Bibliothèque des œuvres publiées'},
+    calendar:{t:'Calendrier',s:'Planning éditorial mensuel'},
+    stats:{t:'Statistiques',s:'Analyses et rapports'},
+    documents:{t:'Documents',s:'Génération de contrats et factures'},
+    notes:{t:'Notes internes',s:'Notes et tâches de l\'équipe'},
+    settings:{t:'Paramètres',s:'Compte et configuration'}
+  };
+  const ti = titles[id] || {t:id,s:''};
+  document.getElementById('pageTitle').textContent = ti.t;
+  document.getElementById('pageSubtitle').textContent = ti.s;
+  const actionMap = {
+    projects:{t:'Nouveau projet',fn:'openProjectModal()'},
+    authors:{t:'Nouvel auteur',fn:'openAuthorModal()'},
+    providers:{t:'Nouveau prestataire',fn:'openProviderModal()'},
+    catalog:{t:'Ajouter livre',fn:'openCatalogModal()'}
+  };
+  const tb = document.getElementById('topbarAction');
+  if(actionMap[id]){
+    tb.style.display='inline-flex';
+    tb.textContent='';
+    tb.innerHTML=`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> ${actionMap[id].t}`;
+    tb.setAttribute('onclick', actionMap[id].fn);
+  } else {
+    tb.style.display='none';
+  }
+}
+
+function handleTopbarAction() { openProjectModal(); }
+
+// DASHBOARD
+function renderDashboard() {
+  const projects = Object.values(STATE.projects);
+  const total = projects.length;
+  const active = projects.filter(p => p.status !== 'Terminé' && p.status !== 'Archivé').length;
+  const done = projects.filter(p => p.status === 'Terminé').length;
+  const late = projects.filter(p => p.deadline && new Date(p.deadline) < new Date() && p.status !== 'Terminé').length;
+  const payments = Object.values(STATE.payments);
+  const received = payments.filter(p => p.type !== 'Dépense prestataire').reduce((a,b) => a+(+b.amount||0), 0);
+  const toReceive = projects.reduce((a,b) => a+(+b.budget||0),0) - received;
+
+  document.getElementById('dashStats').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+      <div class="stat-label">Total projets</div>
+      <div class="stat-value">${total}</div>
+      <div class="stat-sub">Tous types confondus</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+      <div class="stat-label">En cours</div>
+      <div class="stat-value">${active}</div>
+      <div class="stat-sub">${done} terminé(s)</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+      <div class="stat-label">Paiements reçus</div>
+      <div class="stat-value">${fmtCFA(received)}</div>
+      <div class="stat-sub">FCFA encaissés</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#fff0f0;"><svg viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+      <div class="stat-label">En retard</div>
+      <div class="stat-value" style="color:${late>0?'var(--danger)':'var(--success)'};">${late}</div>
+      <div class="stat-sub">Deadline dépassée</div>
+    </div>`;
+
+  // Active projects list
+  const activeProjs = projects.filter(p => p.status !== 'Terminé' && p.status !== 'Archivé').slice(0,6);
+  document.getElementById('dashProjects').innerHTML = activeProjs.length ? activeProjs.map(p => `
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--bg);cursor:pointer;" onclick="showPage('projects')">
+      <div style="flex:1;">
+        <div style="font-size:13px;font-weight:600;">${esc(p.title)}</div>
+        <div style="font-size:11px;color:var(--gray);">${esc(p.author)} · ${esc(p.type||'')}</div>
+      </div>
+      ${statusBadge(p.status)}
+      <div style="text-align:right;min-width:50px;">
+        <div style="font-size:11px;font-weight:600;">${p.progress||0}%</div>
+        <div class="progress-bar" style="width:50px;margin-top:3px;"><div class="progress-fill" style="width:${p.progress||0}%;"></div></div>
+      </div>
+    </div>`).join('') : '<div class="empty-state"><p>Aucun projet actif</p></div>';
+
+  // Alerts
+  const alertProjs = projects.filter(p => p.deadline && new Date(p.deadline) < new Date(Date.now()+7*86400000) && p.status !== 'Terminé');
+  document.getElementById('dashAlerts').innerHTML = alertProjs.length ? alertProjs.map(p => {
+    const d = new Date(p.deadline);
+    const diff = Math.ceil((d-new Date())/86400000);
+    const cls = diff < 0 ? 'alert-danger' : diff < 3 ? 'alert-warning' : 'alert-info';
+    return `<div class="alert ${cls}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg><div><strong>${esc(p.title)}</strong> — ${diff<0?`${Math.abs(diff)} j de retard`:`dans ${diff} j`}</div></div>`;
+  }).join('') : '<div class="alert alert-success"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Aucune alerte de deadline</div>';
+
+  // Activity (logs)
+  document.getElementById('dashActivity').innerHTML = STATE.logs.slice(0,6).map(l => `
+    <div class="log-row">
+      <div class="log-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--gold-dark)" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+      <div class="log-text">Connexion de <strong>${l.user||l.email}</strong></div>
+      <div class="log-time">${fmtDate(l.time)}</div>
+    </div>`).join('') || '<p style="font-size:12px;color:var(--gray);">Aucune activité</p>';
+
+  // Badge update
+  document.getElementById('badge-projects').textContent = active;
+  if(active === 0) document.getElementById('badge-projects').style.display='none';
+}
+
+function renderDashNotes() {
+  const pinned = Object.entries(STATE.notes).filter(([,n]) => n.pinned).slice(0,4);
+  document.getElementById('dashNotes').innerHTML = pinned.length ? pinned.map(([id,n]) => `
+    <div class="note-card note-pinned" style="margin-bottom:8px;">
+      <h4>${esc(n.title)}</h4>
+      <p>${esc(n.content||'').slice(0,80)}${(n.content||'').length>80?'...':''}</p>
+    </div>`).join('') : '<p style="font-size:12px;color:var(--gray);">Aucune note épinglée</p>';
+}
+
+// PROJECTS
+function renderProjectsTable() {
+  const filterStatus = document.getElementById('filterStatus')?.value || '';
+  const filterPriority = document.getElementById('filterPriority')?.value || '';
+  const filterType = document.getElementById('filterType')?.value || '';
+  const search = document.getElementById('globalSearch')?.value?.toLowerCase() || '';
+  let rows = Object.entries(STATE.projects);
+  if(filterStatus) rows = rows.filter(([,p]) => p.status === filterStatus);
+  if(filterPriority) rows = rows.filter(([,p]) => p.priority === filterPriority);
+  if(filterType) rows = rows.filter(([,p]) => p.type === filterType);
+  if(search) rows = rows.filter(([,p]) => (p.title+p.author+p.status).toLowerCase().includes(search));
+  document.getElementById('projectsBody').innerHTML = rows.length ? rows.map(([id,p]) => `
+    <tr>
+      <td><strong>${esc(p.title)}</strong></td>
+      <td>${esc(p.author)}</td>
+      <td><span class="chip">${esc(p.type||'—')}</span></td>
+      <td>${statusBadge(p.status)}</td>
+      <td>${priorityBadge(p.priority)}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="progress-bar" style="width:70px;"><div class="progress-fill" style="width:${p.progress||0}%;"></div></div>
+          <span style="font-size:11px;font-weight:600;">${p.progress||0}%</span>
+        </div>
+      </td>
+      <td style="font-size:12px;color:${p.deadline&&new Date(p.deadline)<new Date()?'var(--danger)':'var(--black)'};">${p.deadline?p.deadline:'—'}</td>
+      <td style="font-size:12px;">${p.budget?fmtCFA(p.budget):'—'}</td>
+      <td>
+        <div style="display:flex;gap:4px;">
+          <button class="btn-icon btn-sm" title="Modifier" onclick="editProject('${id}')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </button>
+          <button class="btn-icon btn-sm" title="Supprimer" onclick="deleteProject('${id}')" style="color:var(--danger);">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+          </button>
+        </div>
+      </td>
+    </tr>`).join('') : `<tr><td colspan="9"><div class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      <p>Aucun projet trouvé</p></div></td></tr>`;
+}
+
+function openProjectModal(id=null) {
+  const steps = ['Diagnostic éditorial','Réécriture','Correction','Mise en page','Couverture','ISBN & Dépôt légal','Impression','Publication'];
+  document.getElementById('pStepsEditor').innerHTML = steps.map((s,i) => `
+    <div class="step-card" style="padding:10px;">
+      <div class="step-name" style="font-size:10px;">${s}</div>
+      <div style="display:flex;align-items:center;gap:4px;margin-top:6px;">
+        <input type="range" id="step_${i}" min="0" max="100" value="0" style="flex:1;accent-color:var(--gold);" oninput="document.getElementById('steppct_${i}').textContent=this.value+'%'">
+        <span id="steppct_${i}" style="font-size:11px;font-weight:700;width:32px;">0%</span>
+      </div>
+    </div>`).join('');
+  if(id) {
+    const p = STATE.projects[id];
+    document.getElementById('editProjectId').value = id;
+    document.getElementById('projectModalTitle').textContent = 'Modifier le projet';
+    document.getElementById('pTitle').value = p.title||'';
+    document.getElementById('pAuthor').value = p.author||'';
+    document.getElementById('pType').value = p.type||'Edition seule';
+    document.getElementById('pStatus').value = p.status||'En attente contrat';
+    document.getElementById('pPriority').value = p.priority||'Moyenne';
+    document.getElementById('pGenre').value = p.genre||'Roman';
+    document.getElementById('pResponsable').value = p.responsable||'Rodolpho';
+    document.getElementById('pBudget').value = p.budget||'';
+    document.getElementById('pDateStart').value = p.dateStart||'';
+    document.getElementById('pDateEnd').value = p.deadline||'';
+    document.getElementById('pPages').value = p.pages||'';
+    document.getElementById('pIsbn').value = p.isbn||'';
+    document.getElementById('pTirage').value = p.tirage||'';
+    document.getElementById('pDesc').value = p.desc||'';
+    if(p.steps) p.steps.forEach((v,i) => {
+      const el = document.getElementById('step_'+i);
+      if(el){ el.value=v; document.getElementById('steppct_'+i).textContent=v+'%'; }
+    });
+  } else {
+    document.getElementById('editProjectId').value = '';
+    document.getElementById('projectModalTitle').textContent = 'Nouveau projet';
+    ['pTitle','pAuthor','pBudget','pDateStart','pDateEnd','pPages','pIsbn','pTirage','pDesc'].forEach(id => document.getElementById(id).value='');
+  }
+  openModal('projectModal');
+}
+
+function saveProject() {
+  const title = document.getElementById('pTitle').value.trim();
+  const author = document.getElementById('pAuthor').value.trim();
+  if(!title||!author){ toast('Titre et auteur obligatoires','warning'); return; }
+  const steps = [0,1,2,3,4,5,6,7].map(i => +document.getElementById('step_'+i)?.value||0);
+  const progress = Math.round(steps.reduce((a,b)=>a+b,0)/steps.length);
+  const data = {
+    title, author,
+    type: document.getElementById('pType').value,
+    status: document.getElementById('pStatus').value,
+    priority: document.getElementById('pPriority').value,
+    genre: document.getElementById('pGenre').value,
+    responsable: document.getElementById('pResponsable').value,
+    budget: +document.getElementById('pBudget').value||0,
+    dateStart: document.getElementById('pDateStart').value,
+    deadline: document.getElementById('pDateEnd').value,
+    pages: +document.getElementById('pPages').value||0,
+    isbn: document.getElementById('pIsbn').value,
+    tirage: +document.getElementById('pTirage').value||0,
+    desc: document.getElementById('pDesc').value,
+    steps, progress,
+    updatedAt: new Date().toISOString()
+  };
+  const editId = document.getElementById('editProjectId').value;
+  if(editId) {
+    update(ref(db,'projects/'+editId), data);
+    toast('Projet mis à jour','success');
+  } else {
+    data.createdAt = new Date().toISOString();
+    push(ref(db,'projects'), data);
+    toast('Projet créé','success');
+  }
+  closeModal('projectModal');
+}
+
+function editProject(id) { openProjectModal(id); }
+
+function deleteProject(id) {
+  if(confirm('Supprimer ce projet définitivement ?')) {
+    remove(ref(db,'projects/'+id));
+    toast('Projet supprimé','success');
+  }
+}
+
+// AUTHORS
+function renderAuthors() {
+  const rows = Object.entries(STATE.authors);
+  document.getElementById('authorsBody').innerHTML = rows.length ? rows.map(([id,a]) => {
+    const projs = Object.values(STATE.projects).filter(p => p.author === a.name).length;
+    return `<tr>
+      <td><strong>${esc(a.name)}</strong></td>
+      <td>${esc(a.email||'—')}</td>
+      <td>${esc(a.phone||'—')}</td>
+      <td>${a.status==='Actif'?'<span class="badge badge-green">Actif</span>':'<span class="badge badge-gray">'+esc(a.status)+'</span>'}</td>
+      <td>${projs} projet(s)</td>
+      <td>${esc(a.nationality||'—')}</td>
+      <td><div style="display:flex;gap:4px;">
+        <button class="btn-icon btn-sm" onclick="editAuthor('${id}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+        <button class="btn-icon btn-sm" onclick="deleteAuthor('${id}')" style="color:var(--danger);"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
+      </div></td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="7"><div class="empty-state"><p>Aucun auteur enregistré</p></div></td></tr>`;
+}
+
+function openAuthorModal(id=null) {
+  document.getElementById('editAuthorId').value = id||'';
+  if(id) {
+    const a = STATE.authors[id];
+    document.getElementById('authorModalTitle').textContent = 'Modifier l\'auteur';
+    document.getElementById('aName').value = a.name||'';
+    document.getElementById('aEmail').value = a.email||'';
+    document.getElementById('aPhone').value = a.phone||'';
+    document.getElementById('aNat').value = a.nationality||'';
+    document.getElementById('aDob').value = a.dob||'';
+    document.getElementById('aStatus').value = a.status||'Actif';
+    document.getElementById('aBio').value = a.bio||'';
+  } else {
+    document.getElementById('authorModalTitle').textContent = 'Nouvel auteur';
+    ['aName','aEmail','aPhone','aNat','aDob','aBio'].forEach(i => document.getElementById(i).value='');
+    document.getElementById('aStatus').value='Actif';
+  }
+  openModal('authorModal');
+}
+
+function saveAuthor() {
+  const name = document.getElementById('aName').value.trim();
+  if(!name){ toast('Nom obligatoire','warning'); return; }
+  const data = {
+    name, email:document.getElementById('aEmail').value,
+    phone:document.getElementById('aPhone').value,
+    nationality:document.getElementById('aNat').value,
+    dob:document.getElementById('aDob').value,
+    status:document.getElementById('aStatus').value,
+    bio:document.getElementById('aBio').value
+  };
+  const editId = document.getElementById('editAuthorId').value;
+  if(editId) { update(ref(db,'authors/'+editId), data); toast('Auteur mis à jour','success'); }
+  else { push(ref(db,'authors'), data); toast('Auteur créé','success'); }
+  closeModal('authorModal');
+}
+
+function editAuthor(id) { openAuthorModal(id); }
+function deleteAuthor(id) { if(confirm('Supprimer cet auteur ?')) { remove(ref(db,'authors/'+id)); toast('Auteur supprimé','success'); } }
+
+// PROVIDERS
+function renderProviders() {
+  const rows = Object.entries(STATE.providers);
+  document.getElementById('providersBody').innerHTML = rows.length ? rows.map(([id,p]) => `
+    <tr>
+      <td><strong>${esc(p.name)}</strong></td>
+      <td><span class="chip">${esc(p.specialty||'—')}</span></td>
+      <td>${esc(p.email||'—')}</td>
+      <td>${esc(p.phone||'—')}</td>
+      <td>${p.status==='Actif'?'<span class="badge badge-green">Actif</span>':'<span class="badge badge-gray">Inactif</span>'}</td>
+      <td><div style="display:flex;gap:4px;">
+        <button class="btn-icon btn-sm" onclick="editProvider('${id}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+        <button class="btn-icon btn-sm" onclick="deleteProvider('${id}')" style="color:var(--danger);"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
+      </div></td>
+    </tr>`).join('') : `<tr><td colspan="6"><div class="empty-state"><p>Aucun prestataire</p></div></td></tr>`;
+}
+
+function openProviderModal(id=null) {
+  document.getElementById('editProviderId').value = id||'';
+  if(id) {
+    const p = STATE.providers[id];
+    document.getElementById('providerModalTitle').textContent = 'Modifier le prestataire';
+    document.getElementById('prName').value = p.name||'';
+    document.getElementById('prSpec').value = p.specialty||'Graphiste';
+    document.getElementById('prEmail').value = p.email||'';
+    document.getElementById('prPhone').value = p.phone||'';
+    document.getElementById('prRate').value = p.rate||'';
+    document.getElementById('prStatus').value = p.status||'Actif';
+    document.getElementById('prNotes').value = p.notes||'';
+  } else {
+    document.getElementById('providerModalTitle').textContent = 'Nouveau prestataire';
+    ['prName','prEmail','prPhone','prRate','prNotes'].forEach(i => document.getElementById(i).value='');
+  }
+  openModal('providerModal');
+}
+
+function saveProvider() {
+  const name = document.getElementById('prName').value.trim();
+  if(!name){ toast('Nom obligatoire','warning'); return; }
+  const data = {
+    name, specialty:document.getElementById('prSpec').value,
+    email:document.getElementById('prEmail').value,
+    phone:document.getElementById('prPhone').value,
+    rate:+document.getElementById('prRate').value||0,
+    status:document.getElementById('prStatus').value,
+    notes:document.getElementById('prNotes').value
+  };
+  const editId = document.getElementById('editProviderId').value;
+  if(editId) { update(ref(db,'providers/'+editId), data); toast('Prestataire mis à jour','success'); }
+  else { push(ref(db,'providers'), data); toast('Prestataire créé','success'); }
+  closeModal('providerModal');
+}
+
+function editProvider(id) { openProviderModal(id); }
+function deleteProvider(id) { if(confirm('Supprimer ce prestataire ?')) { remove(ref(db,'providers/'+id)); toast('Supprimé','success'); } }
+
+// FINANCES
+function renderFinances() {
+  const payments = Object.values(STATE.payments);
+  const projects = Object.values(STATE.projects);
+  const received = payments.filter(p => p.type !== 'Dépense prestataire').reduce((a,b)=>a+(+b.amount||0),0);
+  const expenses = payments.filter(p => p.type === 'Dépense prestataire').reduce((a,b)=>a+(+b.amount||0),0);
+  const totalBudget = projects.reduce((a,b)=>a+(+b.budget||0),0);
+  const margin = received - expenses;
+
+  document.getElementById('financeStats').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-label">Budget total</div>
+      <div class="stat-value">${fmtCFA(totalBudget)}</div>
+      <div class="stat-sub">Tous projets</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Reçus</div>
+      <div class="stat-value" style="color:var(--success);">${fmtCFA(received)}</div>
+      <div class="stat-sub">Paiements encaissés</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Dépenses</div>
+      <div class="stat-value" style="color:var(--danger);">${fmtCFA(expenses)}</div>
+      <div class="stat-sub">Prestataires</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Marge nette</div>
+      <div class="stat-value" style="color:${margin>=0?'var(--success)':'var(--danger)'};">${fmtCFA(margin)}</div>
+      <div class="stat-sub">Revenus - dépenses</div>
+    </div>`;
+
+  const recent = Object.entries(STATE.payments).sort((a,b) => new Date(b[1].date)-new Date(a[1].date)).slice(0,8);
+  document.getElementById('recentPayments').innerHTML = recent.length ? recent.map(([id,p]) => `
+    <div class="finance-row">
+      <div>
+        <div class="finance-label">${esc(p.projectTitle||p.project||'—')}</div>
+        <div style="font-size:11px;color:var(--gray);">${p.type} · ${p.date||'—'}</div>
+      </div>
+      <div class="finance-val ${p.type==='Dépense prestataire'?'minus':'plus'}">${p.type==='Dépense prestataire'?'-':'+'} ${fmtCFA(p.amount)}</div>
+    </div>`).join('') : '<p style="font-size:12px;color:var(--gray);padding:10px 0;">Aucun paiement enregistré</p>';
+
+  const byProj = {};
+  Object.values(STATE.payments).forEach(p => {
+    if(!byProj[p.project]) byProj[p.project] = {received:0,budget:0,title:p.projectTitle||p.project};
+    if(p.type !== 'Dépense prestataire') byProj[p.project].received += +p.amount||0;
+  });
+  Object.entries(STATE.projects).forEach(([id,p]) => {
+    if(!byProj[id]) byProj[id] = {received:0,budget:p.budget||0,title:p.title};
+    else byProj[id].budget = p.budget||0;
+  });
+  document.getElementById('projectBalances').innerHTML = Object.values(byProj).slice(0,8).map(b => {
+    const solde = b.budget - b.received;
+    return `<div class="finance-row">
+      <div class="finance-label">${esc(b.title)}</div>
+      <div>
+        <div style="font-size:11px;color:var(--gray);">Reçu: ${fmtCFA(b.received)} / ${fmtCFA(b.budget)}</div>
+        <div style="font-size:12px;font-weight:600;color:${solde>0?'var(--warning)':'var(--success)'};">Solde: ${fmtCFA(solde)}</div>
+      </div>
+    </div>`;
+  }).join('') || '<p style="font-size:12px;color:var(--gray);">Aucun projet</p>';
+}
+
+function populatePayProject() {
+  const sel = document.getElementById('payProject');
+  if(!sel) return;
+  sel.innerHTML = Object.entries(STATE.projects).map(([id,p]) => `<option value="${id}">${esc(p.title)}</option>`).join('');
+}
+
+function savePayment() {
+  const projectId = document.getElementById('payProject').value;
+  const amount = +document.getElementById('payAmount').value;
+  if(!projectId||!amount){ toast('Projet et montant obligatoires','warning'); return; }
+  const project = STATE.projects[projectId];
+  push(ref(db,'payments'), {
+    project: projectId,
+    projectTitle: project?.title||'',
+    amount,
+    type: document.getElementById('payType').value,
+    date: document.getElementById('payDate').value || new Date().toISOString().split('T')[0],
+    note: document.getElementById('payNote').value,
+    createdAt: new Date().toISOString()
+  });
+  document.getElementById('payAmount').value='';
+  document.getElementById('payNote').value='';
+  toast('Paiement enregistré','success');
+}
+
+// CATALOG
+function populateCatFilters() {
+  const years = [...new Set(Object.values(STATE.catalog).map(b => b.year).filter(Boolean))].sort().reverse();
+  const sel = document.getElementById('catYear');
+  if(!sel) return;
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">Toutes années</option>' + years.map(y => `<option value="${y}" ${y==cur?'selected':''}>${y}</option>`).join('');
+}
+
+function renderCatalog() {
+  const filterYear = document.getElementById('catYear')?.value || '';
+  const filterGenre = document.getElementById('catGenre')?.value || '';
+  let books = Object.entries(STATE.catalog);
+  if(filterYear) books = books.filter(([,b]) => b.year == filterYear);
+  if(filterGenre) books = books.filter(([,b]) => b.genre === filterGenre);
+  const grid = document.getElementById('catalogGrid');
+  if(!grid) return;
+  grid.innerHTML = books.length ? books.map(([id,b]) => `
+    <div class="book-card" onclick="deleteCatalogBook('${id}',false)">
+      <div class="book-cover">
+        <div class="book-cover-letter">${(b.title||'?')[0].toUpperCase()}</div>
+        ${b.old?'<span style="position:absolute;top:6px;right:6px;background:var(--gold);color:var(--black);font-size:9px;padding:2px 6px;border-radius:10px;font-weight:700;">ANCIEN</span>':''}
+      </div>
+      <div class="book-info">
+        <div class="book-title">${esc(b.title)}</div>
+        <div class="book-author">${esc(b.author||'—')}</div>
+        <div class="book-year">${b.year||'—'} · ${b.genre||'—'}</div>
+        ${b.isbn?`<div style="font-size:10px;color:var(--gray-light);margin-top:2px;">${b.isbn}</div>`:''}
+        <button class="btn btn-danger btn-sm" style="margin-top:8px;width:100%;justify-content:center;" onclick="event.stopPropagation();deleteCatalogBook('${id}',true)">Supprimer</button>
+      </div>
+    </div>`).join('') : '<div class="empty-state" style="grid-column:1/-1;"><p>Aucun livre dans le catalogue</p></div>';
+}
+
+function openCatalogModal() {
+  ['catTitle','catAuthor','catIsbn','catDesc'].forEach(i => document.getElementById(i).value='');
+  document.getElementById('catYearInput').value = new Date().getFullYear();
+  document.getElementById('catPages').value='';
+  document.getElementById('catTirage').value='';
+  document.getElementById('catOld').checked=false;
+  openModal('catalogModal');
+}
+
+function saveCatalog() {
+  const title = document.getElementById('catTitle').value.trim();
+  const author = document.getElementById('catAuthor').value.trim();
+  if(!title||!author){ toast('Titre et auteur obligatoires','warning'); return; }
+  push(ref(db,'catalog'), {
+    title, author,
+    year: +document.getElementById('catYearInput').value||new Date().getFullYear(),
+    isbn: document.getElementById('catIsbn').value,
+    genre: document.getElementById('catGenreInput').value,
+    pages: +document.getElementById('catPages').value||0,
+    tirage: +document.getElementById('catTirage').value||0,
+    desc: document.getElementById('catDesc').value,
+    old: document.getElementById('catOld').checked,
+    createdAt: new Date().toISOString()
+  });
+  closeModal('catalogModal');
+  toast('Livre ajouté au catalogue','success');
+}
+
+function deleteCatalogBook(id, confirm_) {
+  if(confirm_ && confirm('Supprimer ce livre du catalogue ?')) {
+    remove(ref(db,'catalog/'+id));
+    toast('Livre supprimé','success');
+  }
+}
+
+// CALENDAR
+let calDate = new Date();
+
+function renderCalendar() {
+  const year = STATE.calYear;
+  const month = STATE.calMonth;
+  const months = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+  const days = ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
+  document.getElementById('calTitle').textContent = `${months[month]} ${year}`;
+  document.getElementById('calHeader').innerHTML = days.map(d => `<div class="cal-day-name">${d}</div>`).join('');
+
+  const first = new Date(year, month, 1);
+  const last = new Date(year, month+1, 0);
+  let startDow = first.getDay(); if(startDow===0) startDow=7; startDow--;
+  const today = new Date();
+
+  let cells = '';
+  for(let i=0;i<startDow;i++) {
+    const d = new Date(year, month, -startDow+i+1);
+    cells += `<div class="cal-day other-month"><div class="cal-day-num">${d.getDate()}</div></div>`;
+  }
+  for(let d=1;d<=last.getDate();d++) {
+    const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isToday = today.getFullYear()===year&&today.getMonth()===month&&today.getDate()===d;
+    const events = Object.values(STATE.projects).filter(p => p.deadline===dateStr);
+    cells += `<div class="cal-day ${isToday?'today':''}">
+      <div class="cal-day-num">${d}</div>
+      ${events.map(e => `<div class="cal-event ${e.status==='Terminé'?'green':new Date(e.deadline)<new Date()?'red':''}">${esc(e.title.slice(0,12))}</div>`).join('')}
+    </div>`;
+  }
+  const remaining = (7 - (startDow + last.getDate())%7) % 7;
+  for(let i=1;i<=remaining;i++) cells += `<div class="cal-day other-month"><div class="cal-day-num">${i}</div></div>`;
+  document.getElementById('calGrid').innerHTML = cells;
+}
+
+function changeMonth(d) { STATE.calMonth += d; if(STATE.calMonth>11){STATE.calMonth=0;STATE.calYear++;} if(STATE.calMonth<0){STATE.calMonth=11;STATE.calYear--;} renderCalendar(); }
+function goToday() { STATE.calMonth=new Date().getMonth(); STATE.calYear=new Date().getFullYear(); renderCalendar(); }
+
+// STATS
+function renderStats() {
+  const projects = Object.values(STATE.projects);
+  const statusCounts = {};
+  projects.forEach(p => { statusCounts[p.status] = (statusCounts[p.status]||0)+1; });
+  document.getElementById('statsByStatus').innerHTML = `<div class="chart-bar-wrap">` + Object.entries(statusCounts).map(([s,c]) => `
+    <div class="chart-bar-row">
+      <div class="chart-bar-label">${esc(s)}</div>
+      <div class="chart-bar-track"><div class="chart-bar-fill" style="width:${Math.round(c/projects.length*100)||0}%;"></div></div>
+      <div class="chart-bar-val">${c}</div>
+    </div>`).join('') + '</div>';
+
+  const months = ['Jan','Fév','Mar','Avr','Mai','Jun','Jul','Aoû','Sep','Oct','Nov','Déc'];
+  const byMonth = new Array(12).fill(0);
+  Object.values(STATE.payments).filter(p => p.type!=='Dépense prestataire').forEach(p => {
+    if(p.date) { const m = new Date(p.date).getMonth(); byMonth[m] += +p.amount||0; }
+  });
+  const maxM = Math.max(...byMonth,1);
+  document.getElementById('statsByMonth').innerHTML = `<div class="chart-bar-wrap">` + byMonth.map((v,i) => `
+    <div class="chart-bar-row">
+      <div class="chart-bar-label">${months[i]}</div>
+      <div class="chart-bar-track"><div class="chart-bar-fill" style="width:${Math.round(v/maxM*100)}%;"></div></div>
+      <div class="chart-bar-val">${v>0?fmtCFA(v):'0'}</div>
+    </div>`).join('') + '</div>';
+
+  const typeCounts = {};
+  projects.forEach(p => { typeCounts[p.type||'Non défini'] = (typeCounts[p.type||'Non défini']||0)+1; });
+  const colors = ['#C9A84C','#2D7A4F','#C92222','#2255C9'];
+  const typeArr = Object.entries(typeCounts);
+  const total = typeArr.reduce((a,[,v])=>a+v,0)||1;
+  document.getElementById('statsByType').innerHTML = `<div class="donut-wrap"><div>
+    <svg width="120" height="120" viewBox="0 0 120 120">${(() => {
+      let offset = 0;
+      return typeArr.map(([t,c],i) => {
+        const pct = c/total; const dash = pct*2*Math.PI*45; const gap = (1-pct)*2*Math.PI*45;
+        const rot = offset*2*Math.PI*45;
+        offset += pct;
+        return `<circle r="45" cx="60" cy="60" fill="none" stroke="${colors[i%colors.length]}" stroke-width="20" stroke-dasharray="${dash} ${gap}" stroke-dashoffset="${-rot+2*Math.PI*45*0.25}" transform="rotate(-90 60 60)" style="transform-origin:60px 60px;transform:rotate(-90deg);" />`;
+      }).join('');
+    })()}</svg>
+  </div><div class="donut-legend">${typeArr.map(([t,c],i) => `
+    <div class="donut-legend-item"><div class="donut-legend-dot" style="background:${colors[i%colors.length]};"></div>${esc(t)}: <strong>${c}</strong></div>`).join('')}
+  </div></div>`;
+
+  const authorCounts = {};
+  projects.forEach(p => { if(p.author) authorCounts[p.author] = (authorCounts[p.author]||0)+1; });
+  const topAuthors = Object.entries(authorCounts).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const maxA = topAuthors[0]?.[1]||1;
+  document.getElementById('statsTopAuthors').innerHTML = `<div class="chart-bar-wrap">` + topAuthors.map(([a,c]) => `
+    <div class="chart-bar-row">
+      <div class="chart-bar-label">${esc(a.split(' ')[0])}</div>
+      <div class="chart-bar-track"><div class="chart-bar-fill" style="width:${Math.round(c/maxA*100)}%;"></div></div>
+      <div class="chart-bar-val">${c} proj.</div>
+    </div>`).join('') + '</div>' || '<p style="color:var(--gray);font-size:12px;">Aucune donnée</p>';
+}
+
+// NOTES
+function renderNotes() {
+  const notes = Object.entries(STATE.notes).sort(([,a],[,b]) => (b.pinned?1:0)-(a.pinned?1:0));
+  document.getElementById('notesGrid').innerHTML = notes.length ? notes.map(([id,n]) => `
+    <div class="note-card ${n.pinned?'note-pinned':''}">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <h4>${esc(n.title)}</h4>
+        <button onclick="deleteNote('${id}')" style="background:none;border:none;cursor:pointer;color:var(--gray);" title="Supprimer">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <p>${esc(n.content||'').slice(0,120)}</p>
+      <div class="note-meta">${n.pinned?'📌 Épinglée · ':''} ${fmtDate(n.createdAt)}</div>
+    </div>`).join('') : '<div class="empty-state" style="grid-column:1/-1;"><p>Aucune note enregistrée</p></div>';
+}
+
+function saveNote() {
+  const title = document.getElementById('noteTitle').value.trim();
+  if(!title){ toast('Titre obligatoire','warning'); return; }
+  push(ref(db,'notes'), {
+    title, content:document.getElementById('noteContent').value,
+    pinned:document.getElementById('notePinned').checked,
+    createdAt:new Date().toISOString()
+  });
+  document.getElementById('noteTitle').value='';
+  document.getElementById('noteContent').value='';
+  document.getElementById('notePinned').checked=false;
+  toast('Note enregistrée','success');
+}
+
+function deleteNote(id) { remove(ref(db,'notes/'+id)); toast('Note supprimée','success'); }
+
+// TODOS
+function renderTodos() {
+  const todos = Object.entries(STATE.todos).sort((a,b) => new Date(a[1].createdAt)-new Date(b[1].createdAt));
+  document.getElementById('todoList').innerHTML = todos.length ? todos.map(([id,t]) => `
+    <div class="todo-item">
+      <div class="todo-check ${t.done?'checked':''}" onclick="toggleTodo('${id}',${!t.done})">
+        ${t.done?'<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>':''}
+      </div>
+      <div class="todo-text ${t.done?'done':''}">${esc(t.text)}</div>
+      <button onclick="deleteTodo('${id}')" style="background:none;border:none;cursor:pointer;color:var(--gray-light);" title="Supprimer">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>`).join('') : '<p style="font-size:12px;color:var(--gray);">Aucune tâche</p>';
+}
+
+function saveTodo() {
+  const text = document.getElementById('todoInput').value.trim();
+  if(!text) return;
+  push(ref(db,'todos'), {text, done:false, createdAt:new Date().toISOString()});
+  document.getElementById('todoInput').value='';
+}
+
+function toggleTodo(id, done) { update(ref(db,'todos/'+id), {done}); }
+function deleteTodo(id) { remove(ref(db,'todos/'+id)); }
+
+// SETTINGS
+function renderAccountInfo(user, name) {
+  document.getElementById('accountInfo').innerHTML = `
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;">
+      <div class="user-avatar" style="width:48px;height:48px;font-size:20px;">${name[0]}</div>
+      <div>
+        <div style="font-weight:700;font-size:15px;">${name}</div>
+        <div style="color:var(--gray);font-size:12px;">${user.email}</div>
+        <div style="color:var(--gold-dark);font-size:11px;margin-top:2px;">Administrateur</div>
+      </div>
+    </div>`;
+}
+
+function renderConnectionLog() {
+  document.getElementById('connectionLog').innerHTML = STATE.logs.slice(0,10).map(l => `
+    <div class="log-row">
+      <div class="log-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--gold-dark)" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg></div>
+      <div class="log-text"><strong>${l.user||l.email}</strong> — ${l.device||'Appareil inconnu'}</div>
+      <div class="log-time">${fmtDate(l.time)}</div>
+    </div>`).join('') || '<p style="font-size:12px;color:var(--gray);">Aucune connexion enregistrée</p>';
+}
+
+// DOCUMENTS GENERATION
+let docConfig = {};
+
+function genFactureProforma(type) {
+  STATE.currentDocType = 'facture_' + type;
+  document.getElementById('docModalTitle').textContent = type==='seule' ? 'Facture Proforma — Édition seule' : 'Facture Proforma — Édition + Impression';
+  document.getElementById('docModalBody').innerHTML = `
+    <div class="form-row cols-2">
+      <div class="form-group"><label>Client (Auteur)</label><input type="text" id="docClient" placeholder="Nom du client"></div>
+      <div class="form-group"><label>Date</label><input type="date" id="docDate" value="${new Date().toISOString().split('T')[0]}"></div>
+    </div>
+    <div class="form-row cols-2">
+      <div class="form-group"><label>Titre de l'œuvre</label><input type="text" id="docOeuvre" placeholder="Titre du livre"></div>
+      <div class="form-group"><label>Montant total (FCFA)</label><input type="number" id="docMontant" placeholder="0"></div>
+    </div>
+    <div class="form-group"><label>Montant en lettres</label><input type="text" id="docMontantLettres" placeholder="Ex: Deux cent mille francs CFA"></div>`;
+  openModal('docModal');
+}
+
+function genContrat(type) {
+  STATE.currentDocType = 'contrat_' + type;
+  document.getElementById('docModalTitle').textContent = type==='seule' ? 'Contrat d\'Édition seule' : 'Contrat d\'Édition + Impression';
+  document.getElementById('docModalBody').innerHTML = `
+    <div class="form-row cols-2">
+      <div class="form-group"><label>Nom & Prénom auteur</label><input type="text" id="docAuthorName" placeholder="Prénom Nom"></div>
+      <div class="form-group"><label>Date de naissance</label><input type="date" id="docAuthorDob"></div>
+    </div>
+    <div class="form-row cols-2">
+      <div class="form-group"><label>Nationalité</label><input type="text" id="docAuthorNat" placeholder="Béninoise"></div>
+      <div class="form-group"><label>Téléphone</label><input type="text" id="docAuthorPhone" placeholder="+229..."></div>
+    </div>
+    <div class="form-row cols-2">
+      <div class="form-group"><label>Email</label><input type="email" id="docAuthorEmail" placeholder="email@..."></div>
+      <div class="form-group"><label>Adresse</label><input type="text" id="docAuthorAddr" placeholder="Adresse"></div>
+    </div>
+    <div class="form-row cols-2">
+      <div class="form-group"><label>Titre de l'œuvre</label><input type="text" id="docTitle" placeholder="Titre provisoire"></div>
+      <div class="form-group"><label>Genre</label><input type="text" id="docGenre" placeholder="Roman, Essai..."></div>
+    </div>
+    <div class="form-row cols-3">
+      <div class="form-group"><label>Pages estimées</label><input type="number" id="docPages" placeholder="0"></div>
+      <div class="form-group"><label>Montant (FCFA)</label><input type="number" id="docMontantC" placeholder="0"></div>
+      <div class="form-group"><label>Date du contrat</label><input type="date" id="docContratDate" value="${new Date().toISOString().split('T')[0]}"></div>
+    </div>
+    ${type==='impression'?`<div class="form-row cols-3">
+      <div class="form-group"><label>Nb exemplaires</label><input type="number" id="docTirage" placeholder="0"></div>
+      <div class="form-group"><label>Format (cm)</label><input type="text" id="docFormat" placeholder="14x21"></div>
+      <div class="form-group"><label>Type reliure</label><select id="docReliure"><option>Broché</option><option>Cartonné</option><option>Spirale</option></select></div>
+    </div>`:''}`;
+  openModal('docModal');
+}
+
+function generateDoc() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  const type = STATE.currentDocType;
+  
+  const addHeader = () => {
+    doc.setFillColor(10,10,10);
+    doc.rect(0,0,210,35,'F');
+    doc.setTextColor(201,168,76);
+    doc.setFontSize(20);
+    doc.setFont('helvetica','bold');
+    doc.text('RHEMA ÉDITIONS', 105, 18, {align:'center'});
+    doc.setFontSize(9);
+    doc.setTextColor(200,200,200);
+    doc.text('Edition des œuvres littéraires · Travaux d\'écriture · Design graphique', 105, 27, {align:'center'});
+    doc.setTextColor(0,0,0);
+  };
+
+  const addFooter = () => {
+    doc.setFontSize(8);
+    doc.setTextColor(150,150,150);
+    doc.text('Abomey-Calavi, Aidégnon, Bénin  |  RHEMA ÉDITIONS – Rodolpho & Rodolphe AGASSOUNON', 105, 287, {align:'center'});
+  };
+
+  if(type.startsWith('facture')) {
+    const isImpression = type.includes('impression');
+    const client = document.getElementById('docClient')?.value||'';
+    const date = document.getElementById('docDate')?.value||'';
+    const oeuvre = document.getElementById('docOeuvre')?.value||'';
+    const montant = document.getElementById('docMontant')?.value||'';
+    const lettres = document.getElementById('docMontantLettres')?.value||'';
+
+    addHeader();
+    doc.setFontSize(16); doc.setFont('helvetica','bold'); doc.setTextColor(0,0,0);
+    doc.text('FACTURE PROFORMA', 105, 50, {align:'center'});
+    doc.setFontSize(11); doc.setFont('helvetica','normal');
+    doc.text(`Client : ${client}`, 20, 65);
+    doc.text(`Date : ${date}`, 150, 65);
+    doc.text(`Œuvre : ${oeuvre}`, 20, 73);
+    
+    doc.setFillColor(230,230,230); doc.rect(18,80,174,8,'F');
+    doc.setFont('helvetica','bold'); doc.setFontSize(10);
+    doc.text('Désignation', 22, 86); doc.text('Montant FCFA', 162, 86, {align:'right'});
+    
+    doc.setFont('helvetica','normal'); doc.setFontSize(9);
+    const items = [
+      'Analyse du contenu (cohérence, structure, logique)',
+      'Corrections grammaticales et stylistiques',
+      'Vérification des faits et références',
+      'Mise en page et design professionnel',
+      'Conception de la couverture',
+      ...(isImpression?['Impression des exemplaires et publication','Enregistrement à la bibliothèque nationale']:['Préparation pour publication numérique','Enregistrement à la bibliothèque nationale']),
+      'Conseils pour lancement'
+    ];
+    let y = 96;
+    items.forEach(item => { doc.text(`• ${item}`, 22, y); y+=8; });
+    
+    y += 5;
+    doc.setFillColor(201,168,76); doc.rect(18,y,174,10,'F');
+    doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(0,0,0);
+    doc.text('TOTAL', 22, y+7); doc.text(`${montant} FCFA`, 190, y+7, {align:'right'});
+    
+    y += 18; doc.setFont('helvetica','italic'); doc.setFontSize(9); doc.setTextColor(80,80,80);
+    doc.text(`Arrêtée la présente facture à la somme de : ${lettres}`, 20, y);
+    y += 14; doc.setFont('helvetica','bold'); doc.setFontSize(10); doc.setTextColor(0,0,0);
+    doc.text('Rodolpho AGASSOUNON', 150, y, {align:'center'});
+    doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(80,80,80);
+    doc.text('Gérant RHEMA ÉDITIONS', 150, y+6, {align:'center'});
+    addFooter();
+    doc.save(`Facture_Proforma_RHEMA_${client.replace(/ /g,'_')}.pdf`);
+  } else {
+    const isImpression = type.includes('impression');
+    const aName = document.getElementById('docAuthorName')?.value||'';
+    const aDob = document.getElementById('docAuthorDob')?.value||'';
+    const aNat = document.getElementById('docAuthorNat')?.value||'';
+    const aPhone = document.getElementById('docAuthorPhone')?.value||'';
+    const aEmail = document.getElementById('docAuthorEmail')?.value||'';
+    const aAddr = document.getElementById('docAuthorAddr')?.value||'';
+    const title = document.getElementById('docTitle')?.value||'';
+    const genre = document.getElementById('docGenre')?.value||'';
+    const pages = document.getElementById('docPages')?.value||'';
+    const montant = document.getElementById('docMontantC')?.value||'';
+    const cDate = document.getElementById('docContratDate')?.value||'';
+
+    addHeader();
+    doc.setFontSize(14); doc.setFont('helvetica','bold'); doc.setTextColor(0,0,0);
+    doc.text(isImpression?"CONTRAT D'ÉDITION ET D'IMPRESSION":"CONTRAT D'ÉDITION SEULE", 105, 48, {align:'center'});
+    doc.setFontSize(10); doc.text('À COMPTE D\'AUTEUR', 105, 56, {align:'center'});
+    
+    doc.setFontSize(9); doc.setFont('helvetica','normal');
+    let y = 68;
+    doc.setFont('helvetica','bold'); doc.text('ENTRE LES SOUSSIGNÉS', 20, y); y+=8;
+    doc.setFont('helvetica','normal');
+    doc.text('L\'Éditeur : RHEMA ÉDITIONS — ETS, Abomey-Calavi Aidégnon, Bénin', 20, y); y+=6;
+    doc.text('Représentée par : Rodolphe et Rodolpho AGASSOUNON, gérants', 20, y); y+=10;
+    doc.setFont('helvetica','bold'); doc.text('ET', 20, y); y+=8;
+    doc.setFont('helvetica','normal');
+    doc.text(`L'Auteur : ${aName}  |  Né(e) le : ${aDob}  |  Nationalité : ${aNat}`, 20, y); y+=6;
+    doc.text(`Adresse : ${aAddr}  |  Tél : ${aPhone}  |  Email : ${aEmail}`, 20, y); y+=10;
+    
+    doc.setFillColor(230,230,230); doc.rect(18,y-2,174,7,'F');
+    doc.setFont('helvetica','bold'); doc.text('IDENTIFICATION DE L\'ŒUVRE', 22, y+3); y+=12;
+    doc.setFont('helvetica','normal');
+    doc.text(`Titre : ${title}  |  Genre : ${genre}  |  Pages estimées : ${pages}`, 20, y); y+=10;
+    
+    doc.setFillColor(230,230,230); doc.rect(18,y-2,174,7,'F');
+    doc.setFont('helvetica','bold'); doc.text('PRESTATIONS', 22, y+3); y+=10;
+    doc.setFont('helvetica','normal');
+    const prestations = ['Relecture et correction orthographique, grammaticale','Mise en page intérieure professionnelle','Conception graphique de la couverture complète','Mise aux normes (ISBN, mentions légales, dépôt légal)',
+      ...(isImpression?['Impression des exemplaires selon spécifications']:['Livraison fichiers PDF haute définition'])];
+    prestations.forEach(p => { doc.text(`▸ ${p}`, 22, y); y+=6; });
+    y+=4;
+    
+    if(isImpression) {
+      const tirage = document.getElementById('docTirage')?.value||'';
+      const format = document.getElementById('docFormat')?.value||'';
+      const reliure = document.getElementById('docReliure')?.value||'';
+      doc.setFillColor(230,230,230); doc.rect(18,y-2,174,7,'F');
+      doc.setFont('helvetica','bold'); doc.text('SPÉCIFICATIONS TECHNIQUES', 22, y+3); y+=10;
+      doc.setFont('helvetica','normal');
+      doc.text(`Format : ${format} cm  |  Tirage : ${tirage} exemplaires  |  Reliure : ${reliure}`, 20, y); y+=10;
+    }
+    
+    doc.setFillColor(201,168,76); doc.rect(18,y,174,10,'F');
+    doc.setFont('helvetica','bold'); doc.setFontSize(10);
+    doc.text(`MONTANT TOTAL : ${montant} FCFA`, 105, y+7, {align:'center'}); y+=18;
+    
+    doc.setFontSize(9); doc.setFont('helvetica','normal'); doc.setTextColor(80,80,80);
+    doc.text(`Fait à Abomey-Calavi, le ${cDate}`, 20, y); y+=12;
+    doc.setTextColor(0,0,0); doc.setFont('helvetica','bold');
+    doc.text('L\'Éditeur', 50, y, {align:'center'}); doc.text('L\'Auteur', 160, y, {align:'center'}); y+=6;
+    doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(80,80,80);
+    doc.text('Rodolpho AGASSOUNON', 50, y, {align:'center'}); doc.text(aName, 160, y, {align:'center'});
+    addFooter();
+    doc.save(`Contrat_RHEMA_${aName.replace(/ /g,'_')}.pdf`);
+  }
+  closeModal('docModal');
+  toast('Document généré avec succès','success');
+}
+
+function exportProjectsExcel() {
+  const data = [['Titre','Auteur','Type','Statut','Priorité','Avancement','Deadline','Budget FCFA','Genre','ISBN']];
+  Object.values(STATE.projects).forEach(p => data.push([p.title,p.author,p.type,p.status,p.priority,(p.progress||0)+'%',p.deadline||'',p.budget||0,p.genre||'',p.isbn||'']));
+  const ws = XLSX.utils.aoa_to_sheet(data);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Projets');
+  XLSX.writeFile(wb, 'RHEMA_Projets.xlsx');
+  toast('Export Excel téléchargé','success');
+}
+
+function exportFinancePDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  doc.setFillColor(10,10,10); doc.rect(0,0,210,35,'F');
+  doc.setTextColor(201,168,76); doc.setFontSize(18); doc.setFont('helvetica','bold');
+  doc.text('RHEMA ÉDITIONS — RAPPORT FINANCIER', 105, 22, {align:'center'});
+  doc.setTextColor(0,0,0); doc.setFontSize(10); doc.setFont('helvetica','normal');
+  doc.text(`Généré le : ${new Date().toLocaleDateString('fr-FR')}`, 20, 45);
+  
+  const payments = Object.values(STATE.payments);
+  const projects = Object.values(STATE.projects);
+  const received = payments.filter(p => p.type !== 'Dépense prestataire').reduce((a,b)=>a+(+b.amount||0),0);
+  const expenses = payments.filter(p => p.type === 'Dépense prestataire').reduce((a,b)=>a+(+b.amount||0),0);
+  const totalBudget = projects.reduce((a,b)=>a+(+b.budget||0),0);
+  
+  let y = 55;
+  doc.setFont('helvetica','bold'); doc.text('RÉSUMÉ', 20, y); y+=8;
+  doc.setFont('helvetica','normal');
+  [['Budget total (contrats)', fmtCFA(totalBudget)],['Paiements reçus',fmtCFA(received)],['Dépenses prestataires',fmtCFA(expenses)],['Marge nette',fmtCFA(received-expenses)]].forEach(([l,v]) => {
+    doc.text(l, 25, y); doc.text(v, 180, y, {align:'right'}); y+=8;
+  });
+  
+  y+=5; doc.setFont('helvetica','bold'); doc.text('DÉTAIL DES PAIEMENTS', 20, y); y+=8;
+  doc.setFillColor(230,230,230); doc.rect(18,y-4,174,7,'F');
+  doc.text('Projet'); doc.text('Type',80,y); doc.text('Montant',140,y); doc.text('Date',170,y); y+=8;
+  doc.setFont('helvetica','normal'); doc.setFontSize(8);
+  payments.slice(0,30).forEach(p => {
+    doc.text((p.projectTitle||p.project||'').slice(0,25), 20, y);
+    doc.text((p.type||'').slice(0,18), 80, y);
+    doc.text(fmtCFA(p.amount), 140, y);
+    doc.text(p.date||'', 170, y);
+    y+=6; if(y>270){doc.addPage();y=20;}
+  });
+  doc.setFontSize(8); doc.setTextColor(150,150,150);
+  doc.text('RHEMA ÉDITIONS — Document confidentiel', 105, 287, {align:'center'});
+  doc.save('RHEMA_Rapport_Financier.pdf');
+  toast('Rapport PDF téléchargé','success');
+}
+
+// SEARCH
+function handleGlobalSearch(val) {
+  if(val.length > 0) {
+    const cur = document.querySelector('.page.active');
+    if(cur?.id === 'page-projects') renderProjectsTable();
+  }
+}
+
+// MODAL
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(m => m.addEventListener('click', e => { if(e.target===m) m.classList.remove('open'); }));
+
+// TOAST
+function toast(msg, type='info') {
+  const colors = {success:'#e8f5ef',warning:'#fff8e6',error:'#fff0f0',info:'#f0f5ff'};
+  const icons = {success:'✓',warning:'⚠',error:'✕',info:'ℹ'};
+  const t = document.createElement('div');
+  t.style.cssText = `background:${colors[type]||colors.info};border:1px solid var(--gray-pale);border-radius:10px;padding:12px 18px;font-size:13px;display:flex;align-items:center;gap:8px;box-shadow:var(--shadow-lg);min-width:220px;animation:fadeIn .2s ease;`;
+  t.innerHTML = `<span style="font-weight:700;">${icons[type]||'•'}</span> ${msg}`;
+  document.getElementById('toast').appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+// UTILS
+function statusBadge(s) {
+  const map = {'En attente contrat':'badge-gray','En production':'badge-blue','Correction':'badge-orange','Mise en page':'badge-orange','Impression':'badge-gold','Terminé':'badge-green','Archivé':'badge-gray'};
+  return `<span class="badge ${map[s]||'badge-gray'}">${esc(s||'—')}</span>`;
+}
+function priorityBadge(p) {
+  const map = {Haute:'badge-red',Moyenne:'badge-orange',Faible:'badge-green'};
+  return `<span class="badge ${map[p]||'badge-gray'}">${esc(p||'—')}</span>`;
+}
+function fmtCFA(n) {
+  if(!n&&n!==0) return '—';
+  return (+n).toLocaleString('fr-FR') + ' FCFA';
+}
+function fmtDate(iso) {
+  if(!iso) return '—';
+  try { return new Date(iso).toLocaleDateString('fr-FR',{day:'2-digit',month:'short',year:'numeric'}); } catch(e) { return iso; }
+}
+function esc(s) {
+  if(!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// KEYBOARD
+document.getElementById('authPass').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+document.getElementById('todoInput').addEventListener('keydown', e => { if(e.key==='Enter') saveTodo(); });
+
+// Init calendar
+renderCalendar();
+</script>
+</body>
+</html>
